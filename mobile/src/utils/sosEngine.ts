@@ -1,8 +1,15 @@
+import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { API_URL } from '../../constants/api';
+import { getOrCreateGuardianAlias, getUserProfile } from './security';
 
 const LAST_TEST_SOS_KEY = 'nr_last_test_sos_time';
 const SOS_QUEUE_STORAGE_KEY = 'nr_queued_sos_alerts_v1';
+const TRUSTED_CONTACTS_KEYS = [
+  'nr_trusted_contacts_v1',
+  'nr_guardians_v1',
+  'trusted_contacts',
+];
 
 export interface SosPayload {
   alias?: string;
@@ -14,6 +21,8 @@ export interface SosPayload {
   lng?: number;
   note?: string;
   testMode?: boolean;
+  trustedContacts?: unknown[];
+  locationUrl?: string;
   [key: string]: unknown;
 }
 
@@ -23,6 +32,8 @@ export interface SosDispatchResult {
   alert?: { id: string; status: string };
   nearestStation?: { name: string; distanceKm: number; helpline: string };
   error?: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface QueuedSosEntry {
@@ -39,25 +50,84 @@ export async function getLastTestSosTime(): Promise<string | null> {
   }
 }
 
+async function getSavedTrustedContacts(): Promise<unknown[]> {
+  for (const key of TRUSTED_CONTACTS_KEYS) {
+    try {
+      const raw = await AsyncStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore malformed storage entry
+    }
+  }
+  return [];
+}
+
+async function getCurrentCoordinates(): Promise<{ lat: number; lng: number }> {
+  try {
+    const { status } = await Location.requestForegroundPermissionsAsync();
+    if (status === 'granted') {
+      const current = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.High,
+      });
+      if (
+        typeof current?.coords?.latitude === 'number' &&
+        typeof current?.coords?.longitude === 'number'
+      ) {
+        return {
+          lat: current.coords.latitude,
+          lng: current.coords.longitude,
+        };
+      }
+    }
+  } catch {
+    // Fallback below
+  }
+  return { lat: 12.9716, lng: 77.5946 };
+}
+
 export async function dispatchSos(payload: SosPayload): Promise<SosDispatchResult> {
   const normalizedMode =
     payload.mode ||
     (payload.triggerType === 'silent_duress' ? 'silent_duress' : 'live_sos');
 
+  const coords =
+    typeof payload.lat === 'number' && typeof payload.lng === 'number'
+      ? { lat: payload.lat, lng: payload.lng }
+      : await getCurrentCoordinates();
+
+  const [profile, aliasFromStore, contacts] = await Promise.all([
+    getUserProfile().catch(() => null),
+    getOrCreateGuardianAlias().catch(() => 'Guardian-100'),
+    payload.trustedContacts ? Promise.resolve(payload.trustedContacts) : getSavedTrustedContacts(),
+  ]);
+
+  const resolvedAlias = payload.alias || profile?.fullName || aliasFromStore || 'Guardian-100';
+  const resolvedDistrict = payload.district || profile?.homeDistrict || 'Bengaluru Urban';
+  const locationUrl =
+    payload.locationUrl ||
+    `https://maps.google.com/?q=${coords.lat},${coords.lng}`;
+
   const res = await fetch(`${API_URL}/api/sos/trigger`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      alias: payload.alias || 'Guardian-100',
+      alias: resolvedAlias,
       mode: normalizedMode,
       triggerType: payload.triggerType || normalizedMode,
-      district: payload.district || 'Bengaluru Urban',
+      district: resolvedDistrict,
       stateName: payload.stateName || 'Karnataka',
-      lat: typeof payload.lat === 'number' ? payload.lat : 12.9716,
-      lng: typeof payload.lng === 'number' ? payload.lng : 77.5946,
+      lat: coords.lat,
+      lng: coords.lng,
+      locationUrl,
+      trustedContacts: contacts,
       note: payload.testMode
         ? `[TEST ALERT] ${payload.note || 'Diagnostic SOS check'}`.trim()
-        : payload.note || '',
+        : (payload.note || `SOS triggered (${payload.triggerType || normalizedMode}) — Location: ${locationUrl}`).trim(),
     }),
   });
 
@@ -83,6 +153,8 @@ export async function dispatchSos(payload: SosPayload): Promise<SosDispatchResul
 
   return {
     ...data,
+    lat: coords.lat,
+    lng: coords.lng,
     statusText:
       data.statusText ||
       (data.nearestStation?.name
@@ -113,14 +185,27 @@ export async function queueSosAlert(payload: SosPayload): Promise<void> {
 }
 
 export async function dispatchSosAlert(payload: SosPayload): Promise<SosDispatchResult> {
+  const coords =
+    typeof payload.lat === 'number' && typeof payload.lng === 'number'
+      ? { lat: payload.lat, lng: payload.lng }
+      : await getCurrentCoordinates();
+
+  const enrichedPayload: SosPayload = {
+    ...payload,
+    lat: coords.lat,
+    lng: coords.lng,
+  };
+
   try {
-    return await dispatchSos(payload);
+    return await dispatchSos(enrichedPayload);
   } catch {
-    if (!payload.testMode) {
-      await queueSosAlert(payload);
+    if (!enrichedPayload.testMode) {
+      await queueSosAlert(enrichedPayload);
     }
     return {
       ok: false,
+      lat: coords.lat,
+      lng: coords.lng,
       statusText: 'Sent via SMS (Queued Retry Ready)',
     };
   }

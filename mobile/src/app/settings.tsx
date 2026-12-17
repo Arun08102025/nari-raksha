@@ -12,7 +12,7 @@ import {
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
-import { dispatchSos, getLastTestSosTime } from '../utils/sosEngine';
+import { getUnlockPin, setUnlockPin } from '../utils/security';
 
 type LangCode = 'en' | 'kn' | 'hi';
 
@@ -49,10 +49,10 @@ export default function SettingsScreen() {
   const [district, setDistrict] = useState<string>('Bengaluru Urban');
   const [stateName, setStateName] = useState<string>('Karnataka');
   const [lang, setLang] = useState<LangCode>('en');
-  const [lastTestTime, setLastTestTime] = useState<string | null>(null);
+  const [calciCode, setCalciCode] = useState<string>('1122');
 
   const [saving, setSaving] = useState<boolean>(false);
-  const [testingSos, setTestingSos] = useState<boolean>(false);
+  const [savingCode, setSavingCode] = useState<boolean>(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -60,13 +60,14 @@ export default function SettingsScreen() {
 
       const loadSettings = async () => {
         try {
-          const [savedAlias, savedDistrict, savedState, savedLang, testTs] = await Promise.all([
-            AsyncStorage.getItem('nr_guardian_alias'),
-            AsyncStorage.getItem('nr_district'),
-            AsyncStorage.getItem('nr_state'),
-            AsyncStorage.getItem('nr_sakshi_lang'),
-            getLastTestSosTime(),
-          ]);
+          const [savedAlias, savedDistrict, savedState, savedLang, currentUnlockPin] =
+            await Promise.all([
+              AsyncStorage.getItem('nr_guardian_alias'),
+              AsyncStorage.getItem('nr_district'),
+              AsyncStorage.getItem('nr_state'),
+              AsyncStorage.getItem('nr_sakshi_lang'),
+              getUnlockPin(),
+            ]);
 
           if (!active) return;
           if (savedAlias && savedAlias.trim()) setAlias(savedAlias.trim());
@@ -75,7 +76,9 @@ export default function SettingsScreen() {
           if (savedLang === 'kn' || savedLang === 'hi' || savedLang === 'en') {
             setLang(savedLang);
           }
-          setLastTestTime(testTs);
+          if (currentUnlockPin && currentUnlockPin.trim()) {
+            setCalciCode(currentUnlockPin.trim());
+          }
         } catch {
           // Ignore storage read errors
         }
@@ -118,31 +121,22 @@ export default function SettingsScreen() {
     }
   };
 
-  const handleRunTestSos = async () => {
-    setTestingSos(true);
-    try {
-      const result = await dispatchSos({
-        alias: alias.trim() || 'Guardian-100',
-        mode: 'live_sos',
-        district: district.trim() || 'Bengaluru Urban',
-        stateName: stateName.trim() || 'Karnataka',
-        lat: 12.9716,
-        lng: 77.5946,
-        note: 'Control room test check',
-        testMode: true,
-      });
+  const handleSaveCalciCode = async () => {
+    const cleanCode = calciCode.trim();
+    if (cleanCode.length < 4) {
+      Alert.alert('Invalid Code', 'Enter at least 4 characters or digits to unlock the app.');
+      return;
+    }
 
-      const updatedTs = await getLastTestSosTime();
-      setLastTestTime(updatedTs);
-      Alert.alert(
-        'Test SOS Sent',
-        `Alert ${result.alert?.id || 'created'} reached backend (${result.nearestStation?.name || 'Control Room'}).`
-      );
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Could not reach SOS backend.';
-      Alert.alert('Test SOS Failed', msg);
+    setSavingCode(true);
+    try {
+      await setUnlockPin(cleanCode);
+      setCalciCode(cleanCode);
+      Alert.alert('Updated', 'Calculator app entry code saved.');
+    } catch {
+      Alert.alert('Save Error', 'Could not update calculator code.');
     } finally {
-      setTestingSos(false);
+      setSavingCode(false);
     }
   };
 
@@ -238,27 +232,35 @@ export default function SettingsScreen() {
         </View>
 
         <View style={styles.card}>
-          <Text style={styles.cardHeading}>SOS Diagnostic Test</Text>
+          <Text style={styles.cardHeading}>Calculator Code Updater</Text>
           <Text style={styles.hintText}>
-            Send a test alert to verify backend and PostgreSQL connectivity before traveling.
+            Set your own secret code (minimum 4 characters) to type in the calculator and press = to open Nari Raksha.
           </Text>
-          {lastTestTime ? (
-            <Text style={styles.timestampText}>
-              Last test SOS: {new Date(lastTestTime).toLocaleString()}
-            </Text>
-          ) : null}
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Secret App Entry Code</Text>
+            <TextInput
+              style={styles.input}
+              value={calciCode}
+              onChangeText={setCalciCode}
+              placeholder="Enter custom code (e.g. 1122)"
+              placeholderTextColor="#64748B"
+              keyboardType="default"
+              autoCapitalize="none"
+            />
+          </View>
 
           <TouchableOpacity
-            style={[styles.testBtn, testingSos && styles.disabledBtn]}
-            disabled={testingSos}
+            style={[styles.testBtn, savingCode && styles.disabledBtn]}
+            disabled={savingCode}
             onPress={() => {
-              void handleRunTestSos();
+              void handleSaveCalciCode();
             }}
           >
-            {testingSos ? (
+            {savingCode ? (
               <ActivityIndicator size="small" color="#0F1F3D" />
             ) : (
-              <Text style={styles.testBtnText}>Run Test SOS Dispatch</Text>
+              <Text style={styles.testBtnText}>Save Calculator Code</Text>
             )}
           </TouchableOpacity>
         </View>
