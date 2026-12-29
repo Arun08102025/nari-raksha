@@ -81,14 +81,14 @@ interface MapPreviewTarget {
 }
 
 const BASE_FOLLOWER_COUNTS: Record<string, number> = {
-  '@commuter_watch': 148,
+  '@commutter_watch': 148,
   '@bengaluru_safe_route': 92,
 };
 
 const INITIAL_POSTS: SafetyPost[] = [
   {
     id: 'seed-1',
-    authorHandle: '@commuter_watch',
+    authorHandle: '@commutter_watch',
     isOwnPost: false,
     hazardTitle: 'Broken Streetlight',
     locationTag: 'Underpass & Bus Bay Exit',
@@ -109,6 +109,7 @@ const INITIAL_POSTS: SafetyPost[] = [
     ],
     reposts: 1,
     likes: 3,
+    likedByMe: false,
     views: 42,
   },
 ];
@@ -161,7 +162,7 @@ export default function SafetyAndTransitReportScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const [posts, setPosts] = useState<SafetyPost[]>(INITIAL_POSTS);
-  const [followedHandles, setFollowedHandles] = useState<string[]>(['@commuter_watch']);
+  const [followedHandles, setFollowedHandles] = useState<string[]>(['@commutter_watch']);
   const [expandedCommentsPostId, setExpandedCommentsPostId] = useState<string | null>('seed-1');
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [selectedProfileHandle, setSelectedProfileHandle] = useState<string | null>(null);
@@ -182,7 +183,7 @@ export default function SafetyAndTransitReportScreen() {
     const normalizedHandle = toHandle(nameOrAlias);
     setCurrentHandle(normalizedHandle);
 
-    let resolvedFollows: string[] = ['@commuter_watch'];
+    let resolvedFollows: string[] = ['@commutter_watch'];
     if (savedFollows) {
       try {
         const parsedFollows = JSON.parse(savedFollows);
@@ -312,10 +313,7 @@ export default function SafetyAndTransitReportScreen() {
   const handlePickMedia = async (mediaKind: 'image' | 'video') => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert(
-        'Media Access Needed',
-        'Allow gallery permission to attach photos or videos to your post.'
-      );
+      Alert.alert('Media Access Needed', 'Allow gallery permission to attach photos or videos to your post.');
       return;
     }
 
@@ -348,7 +346,7 @@ export default function SafetyAndTransitReportScreen() {
     setSubmitting(true);
     const latApprox = capturedCoords
       ? capturedCoords.lat.toFixed(3)
-      : (12.971 + ((Date.now() % 30) - 15) * 0.001).toFixed(3);
+      : (12.971 + ((Date.now() % 15) - 15) * 0.001).toFixed(3);
     const lngApprox = capturedCoords
       ? capturedCoords.lng.toFixed(3)
       : (77.594 + ((Date.now() % 30) - 15) * 0.001).toFixed(3);
@@ -525,7 +523,8 @@ export default function SafetyAndTransitReportScreen() {
     const isMe = selectedProfileHandle === currentHandle;
     const isFollowing = followedHandles.includes(selectedProfileHandle);
     const authorPosts = posts.filter((p) => p.authorHandle === selectedProfileHandle);
-    const baseFollowers = BASE_FOLLOWER_COUNTS[selectedProfileHandle] ?? (isMe ? 12 : 34);
+    const baseFollowers =
+      BASE_FOLLOWER_COUNTS[selectedProfileHandle] ?? (isMe ? 12 : 34);
     const followersCount = baseFollowers + (isFollowing ? 1 : 0);
 
     return {
@@ -545,9 +544,7 @@ export default function SafetyAndTransitReportScreen() {
         <TouchableOpacity style={styles.iconBtn} onPress={() => router.back()}>
           <Text style={styles.headerBack}>←</Text>
         </TouchableOpacity>
-
         <Text style={styles.headerTitle}>Safety & Transit Report</Text>
-
         <TouchableOpacity
           style={styles.gearBtn}
           onPress={() => router.push('/settings' as never)}
@@ -566,7 +563,6 @@ export default function SafetyAndTransitReportScreen() {
             For you
           </Text>
         </TouchableOpacity>
-
         <TouchableOpacity
           style={[styles.tabItem, activeTab === 'post_hazard' && styles.tabItemActive]}
           onPress={() => setActiveTab('post_hazard')}
@@ -590,15 +586,14 @@ export default function SafetyAndTransitReportScreen() {
             <TextInput
               style={styles.input}
               placeholder="Hazard Type (e.g., Broken Streetlight)"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               value={hazardTitle}
               onChangeText={setHazardTitle}
             />
-
             <TextInput
               style={styles.input}
               placeholder="Spot Category (e.g., Underpass & Bus Bay Exit)"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               value={locationTag}
               onChangeText={setLocationTag}
             />
@@ -610,12 +605,12 @@ export default function SafetyAndTransitReportScreen() {
               onPress={() => void handleCaptureLiveLocation()}
             >
               {fetchingLocation ? (
-                <ActivityIndicator size="small" color="#0f766e" />
+                <ActivityIndicator size="small" color="#E9D5FF" />
               ) : (
                 <Text style={styles.liveLocationBtnText}>
                   {capturedCoords
-                    ? `📍 Live GPS Attached (${capturedCoords.lat.toFixed(3)}, ${capturedCoords.lng.toFixed(3)}) • Tap to Refresh`
-                    : '📍 Use My Live Location (Auto-Fill Place)'}
+                    ? `⌖ Live GPS Attached (${capturedCoords.lat.toFixed(3)}, ${capturedCoords.lng.toFixed(3)}) • Tap to Refresh`
+                    : '⌖ Use My Live Location (Auto-Fill Place)'}
                 </Text>
               )}
             </TouchableOpacity>
@@ -623,23 +618,21 @@ export default function SafetyAndTransitReportScreen() {
             <TextInput
               style={styles.input}
               placeholder="Place / Street Where Problem Happened *"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               value={incidentLocation}
               onChangeText={setIncidentLocation}
             />
-
             <TextInput
               style={styles.input}
               placeholder="Time Window (e.g., Evening / Dusk)"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               value={timeWindow}
               onChangeText={setTimeWindow}
             />
-
             <TextInput
               style={[styles.input, styles.textArea]}
               placeholder="Describe the safety hazard or transit update..."
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               multiline
               value={notes}
               onChangeText={setNotes}
@@ -653,7 +646,6 @@ export default function SafetyAndTransitReportScreen() {
               >
                 <Text style={styles.uploadBtnText}>📷 Upload Image</Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={styles.uploadBtn}
                 onPress={() => void handlePickMedia('video')}
@@ -709,16 +701,16 @@ export default function SafetyAndTransitReportScreen() {
                   All
                 </Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={[styles.chip, filterKey === 'caution' && styles.chipDarkActive]}
                 onPress={() => setFilterKey('caution')}
               >
-                <Text style={[styles.chipText, filterKey === 'caution' && styles.chipTextWhite]}>
-                  ⚠ Caution
+                <Text
+                  style={[styles.chipText, filterKey === 'caution' && styles.chipTextWhite]}
+                >
+                  △ Caution
                 </Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={[styles.chip, filterKey === 'following' && styles.chipDarkActive]}
                 onPress={() => setFilterKey('following')}
@@ -729,7 +721,6 @@ export default function SafetyAndTransitReportScreen() {
                   Following ({followingCount})
                 </Text>
               </TouchableOpacity>
-
               <TouchableOpacity
                 style={[
                   styles.chip,
@@ -844,14 +835,13 @@ export default function SafetyAndTransitReportScreen() {
                       style={styles.cautionPill}
                       onPress={() => void handleCaution(post.id)}
                     >
-                      <Text style={styles.cautionPillText}>⚠ Caution ({post.cautions})</Text>
+                      <Text style={styles.cautionPillText}>△ Caution ({post.cautions})</Text>
                     </TouchableOpacity>
-
                     <TouchableOpacity
                       style={styles.coordPill}
                       onPress={() => handleOpenPostOnMap(post)}
                     >
-                      <Text style={styles.coordPillText}>📍 {post.coordLabel}</Text>
+                      <Text style={styles.coordPillText}>⌖ {post.coordLabel}</Text>
                     </TouchableOpacity>
                   </View>
 
@@ -864,17 +854,14 @@ export default function SafetyAndTransitReportScreen() {
                     >
                       <Text style={styles.statText}>💬 {visibleCommentsCount}</Text>
                     </TouchableOpacity>
-
                     <TouchableOpacity onPress={() => void handleRepost(post.id)}>
                       <Text style={styles.statOrange}>↻ {post.reposts}</Text>
                     </TouchableOpacity>
-
                     <TouchableOpacity onPress={() => void handleLike(post.id)}>
                       <Text style={styles.statText}>
                         {post.likedByMe ? '♥' : '♡'} {post.likes}
                       </Text>
                     </TouchableOpacity>
-
                     <Text style={styles.statBlue}>📊 {post.views}</Text>
                   </View>
 
@@ -938,7 +925,7 @@ export default function SafetyAndTransitReportScreen() {
                         <TextInput
                           style={styles.commentInput}
                           placeholder={`Reply as ${currentHandle}...`}
-                          placeholderTextColor="#94a3b8"
+                          placeholderTextColor="#94A3B8"
                           value={commentInputs[post.id] || ''}
                           onChangeText={(val) =>
                             setCommentInputs((prev) => ({ ...prev, [post.id]: val }))
@@ -971,7 +958,7 @@ export default function SafetyAndTransitReportScreen() {
           <View style={styles.mapModalCard}>
             {mapPreview ? (
               <>
-                <Text style={styles.mapModalTitle}>📍 Location on Map</Text>
+                <Text style={styles.mapModalTitle}>⌖ Location on Map</Text>
                 <Text style={styles.mapModalSub}>
                   {mapPreview.hazardTitle} · {mapPreview.authorHandle}
                 </Text>
@@ -980,7 +967,7 @@ export default function SafetyAndTransitReportScreen() {
                   <View style={styles.mapGridLineHorizontal} />
                   <View style={styles.mapGridLineVertical} />
                   <View style={styles.mapPinBadge}>
-                    <Text style={styles.mapPinText}>📍</Text>
+                    <Text style={styles.mapPinText}>⌖</Text>
                   </View>
                   <View style={styles.mapCoordsOverlay}>
                     <Text style={styles.mapCoordsOverlayText}>
@@ -1036,7 +1023,6 @@ export default function SafetyAndTransitReportScreen() {
                     </Text>
                     <Text style={styles.statCaption}>Followers</Text>
                   </View>
-
                   <View style={styles.statBox}>
                     <Text style={styles.statNumber}>{activeProfileSummary.postsCount}</Text>
                     <Text style={styles.statCaption}>Posts</Text>
@@ -1089,7 +1075,7 @@ export default function SafetyAndTransitReportScreen() {
                             }}
                           >
                             <Text style={styles.profilePostLoc}>
-                              📍 {p.incidentLocation} ({p.coordLabel})
+                              ⌖ {p.incidentLocation} ({p.coordLabel})
                             </Text>
                           </TouchableOpacity>
                         </View>
@@ -1113,32 +1099,44 @@ export default function SafetyAndTransitReportScreen() {
   );
 }
 
+const COSMIC_BG = '#0B0920';
+const COSMIC_CARD = '#151030';
+const COSMIC_SURFACE = '#201744';
+const COSMIC_BORDER = '#4C2A85';
+const ACCENT = '#7C3AED';
+const ACCENT_GLOW = '#C084FC';
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#ffffff' },
+  container: { flex: 1, backgroundColor: COSMIC_BG },
   headerBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#1A1238',
+    borderBottomWidth: 1,
+    borderBottomColor: COSMIC_BORDER,
   },
   iconBtn: { width: 38, height: 38, justifyContent: 'center', alignItems: 'center' },
-  headerBack: { fontSize: 22, color: '#0f172a', fontWeight: '700' },
-  headerTitle: { fontSize: 18, fontWeight: '800', color: '#0f172a' },
+  headerBack: { fontSize: 22, color: '#F8F5FF', fontWeight: '700' },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#F8F5FF' },
   gearBtn: {
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#1d8cf8',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  gearText: { color: '#ffffff', fontSize: 18, fontWeight: '800' },
+  gearText: { color: '#FFFFFF', fontSize: 18, fontWeight: '800' },
   tabsRow: {
     flexDirection: 'row',
+    backgroundColor: '#151030',
     borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0',
+    borderBottomColor: '#3B246B',
   },
   tabItem: {
     flex: 1,
@@ -1147,9 +1145,9 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderBottomColor: 'transparent',
   },
-  tabItemActive: { borderBottomColor: '#0f294a' },
-  tabLabel: { fontSize: 14, fontWeight: '700', color: '#64748b' },
-  tabLabelActive: { color: '#0f294a', fontWeight: '800' },
+  tabItemActive: { borderBottomColor: ACCENT_GLOW },
+  tabLabel: { fontSize: 14, fontWeight: '700', color: '#C4B5FD' },
+  tabLabelActive: { color: '#F8F5FF', fontWeight: '800' },
   scrollContent: { padding: 12, paddingBottom: 36 },
   chipsRow: { gap: 8, paddingBottom: 12 },
   chip: {
@@ -1157,67 +1155,64 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#ffffff',
+    borderColor: COSMIC_BORDER,
+    backgroundColor: COSMIC_CARD,
   },
-  chipDarkActive: { backgroundColor: '#0f294a', borderColor: '#0f294a' },
-  chipText: { fontSize: 13, fontWeight: '700', color: '#1e293b' },
-  chipTextWhite: { color: '#ffffff' },
+  chipDarkActive: { backgroundColor: ACCENT, borderColor: ACCENT_GLOW },
+  chipText: { fontSize: 13, fontWeight: '700', color: '#E9D5FF' },
+  chipTextWhite: { color: '#FFFFFF' },
   postCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COSMIC_BORDER,
     marginBottom: 12,
     gap: 10,
   },
-  ownPostBorder: { borderColor: '#f59e0b' },
+  ownPostBorder: { borderColor: '#F59E0B' },
   postTopRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   avatarBadge: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#0f294a',
+    backgroundColor: '#2D1B54',
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarBadgeLetter: { color: '#ffffff', fontSize: 16, fontWeight: '800' },
+  avatarBadgeLetter: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
   authorCol: { flex: 1 },
-  handleBold: { fontSize: 15, fontWeight: '800', color: '#0f172a' },
-  subHandle: { fontSize: 12, color: '#64748b', marginTop: 1 },
-  blueMeta: { fontSize: 12, color: '#1d4ed8', fontWeight: '600', marginTop: 2 },
+  handleBold: { fontSize: 15, fontWeight: '800', color: '#F8F5FF' },
+  subHandle: { fontSize: 12, color: '#C4B5FD', marginTop: 1 },
+  blueMeta: { fontSize: 12, color: '#D8B4FE', fontWeight: '600', marginTop: 2 },
   deletePill: {
-    backgroundColor: '#fef2f2',
+    backgroundColor: '#361327',
     borderWidth: 1,
-    borderColor: '#fecaca',
+    borderColor: '#F43F5E',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
   },
-  deletePillText: { color: '#dc2626', fontSize: 12, fontWeight: '700' },
+  deletePillText: { color: '#FECDD3', fontSize: 12, fontWeight: '700' },
   followPill: {
-    backgroundColor: '#0f172a',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     paddingHorizontal: 13,
     paddingVertical: 6,
     borderRadius: 999,
   },
-  followingPillActive: {
-    backgroundColor: '#e2e8f0',
-  },
-  followPillText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
-  followingPillTextActive: { color: '#0f294a' },
-  postBodyText: { fontSize: 14, color: '#1e293b', lineHeight: 20 },
-  postAttachedImg: {
-    width: '100%',
-    height: 210,
-    borderRadius: 12,
-    resizeMode: 'cover',
-  },
+  followingPillActive: { backgroundColor: COSMIC_SURFACE, borderColor: '#9333EA' },
+  followPillText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
+  followingPillTextActive: { color: '#E9D5FF' },
+  postBodyText: { fontSize: 14, color: '#F8F5FF', lineHeight: 20 },
+  postAttachedImg: { width: '100%', height: 210, borderRadius: 12, resizeMode: 'cover' },
   incidentLocationBox: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: COSMIC_SURFACE,
     borderLeftWidth: 3,
-    borderLeftColor: '#0f294a',
+    borderLeftColor: ACCENT_GLOW,
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
@@ -1230,59 +1225,52 @@ const styles = StyleSheet.create({
   incidentLocationLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#64748b',
+    color: '#C4B5FD',
     textTransform: 'uppercase',
   },
-  viewMapLink: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: '#0284c7',
-  },
-  incidentLocationValue: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#0f172a',
-    marginTop: 2,
-  },
+  viewMapLink: { fontSize: 11, fontWeight: '800', color: '#E9D5FF' },
+  incidentLocationValue: { fontSize: 13, fontWeight: '700', color: '#F8F5FF', marginTop: 2 },
   metaBadgesRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cautionPill: {
-    backgroundColor: '#fffbeb',
+    backgroundColor: '#3B280E',
     borderWidth: 1,
-    borderColor: '#fde68a',
+    borderColor: '#F59E0B',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  cautionPillText: { color: '#b45309', fontSize: 12, fontWeight: '800' },
+  cautionPillText: { color: '#FDE68A', fontSize: 12, fontWeight: '800' },
   coordPill: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COSMIC_BORDER,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  coordPillText: { color: '#dc2626', fontSize: 12, fontWeight: '700' },
+  coordPillText: { color: '#FECDD3', fontSize: 12, fontWeight: '700' },
   engagementRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: '#3B246B',
   },
-  statText: { fontSize: 13, color: '#64748b', fontWeight: '600' },
-  statOrange: { fontSize: 13, color: '#ea580c', fontWeight: '700' },
-  statBlue: { fontSize: 13, color: '#0284c7', fontWeight: '700' },
+  statText: { fontSize: 13, color: '#C4B5FD', fontWeight: '600' },
+  statOrange: { fontSize: 13, color: '#FBBF24', fontWeight: '700' },
+  statBlue: { fontSize: 13, color: '#D8B4FE', fontWeight: '700' },
   commentsSection: {
     marginTop: 4,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#f1f5f9',
+    borderTopColor: '#3B246B',
     gap: 8,
   },
   commentItem: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: COSMIC_SURFACE,
+    borderWidth: 1,
+    borderColor: '#3B246B',
     borderRadius: 10,
     padding: 10,
     gap: 4,
@@ -1292,113 +1280,107 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  commentAuthor: { fontSize: 11, fontWeight: '800', color: '#475569' },
+  commentAuthor: { fontSize: 11, fontWeight: '800', color: '#D8B4FE' },
   commentActions: { flexDirection: 'row', gap: 10 },
-  hideLink: { fontSize: 11, fontWeight: '800', color: '#d97706' },
-  deleteCommentLink: { fontSize: 11, fontWeight: '800', color: '#dc2626' },
-  commentBody: { fontSize: 13, color: '#0f172a', lineHeight: 18 },
+  hideLink: { fontSize: 11, fontWeight: '800', color: '#FBBF24' },
+  deleteCommentLink: { fontSize: 11, fontWeight: '800', color: '#FDA4AF' },
+  commentBody: { fontSize: 13, color: '#F8F5FF', lineHeight: 18 },
   hiddenCommentRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#fef3c7',
+    backgroundColor: '#3B280E',
+    borderWidth: 1,
+    borderColor: '#F59E0B',
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 8,
   },
-  hiddenCommentText: { fontSize: 11, fontWeight: '700', color: '#92400e' },
-  unhideLink: { fontSize: 11, fontWeight: '800', color: '#0f294a' },
+  hiddenCommentText: { fontSize: 11, fontWeight: '700', color: '#FDE68A' },
+  unhideLink: { fontSize: 11, fontWeight: '800', color: '#FFFFFF' },
   commentComposerRow: { flexDirection: 'row', gap: 8, marginTop: 2 },
   commentInput: {
     flex: 1,
-    backgroundColor: '#f8fafc',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 10,
     minHeight: 38,
     paddingHorizontal: 10,
     fontSize: 12,
-    color: '#0f172a',
+    color: '#F8F5FF',
   },
   commentSendBtn: {
-    backgroundColor: '#0f294a',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     borderRadius: 10,
     paddingHorizontal: 14,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  commentSendText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
+  commentSendText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   composerCard: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COSMIC_BORDER,
     gap: 10,
   },
-  composerTitle: { fontSize: 16, fontWeight: '800', color: '#0f172a' },
-  composerMeta: { fontSize: 12, color: '#64748b', fontWeight: '600' },
+  composerTitle: { fontSize: 16, fontWeight: '800', color: '#F8F5FF' },
+  composerMeta: { fontSize: 12, color: '#C4B5FD', fontWeight: '600' },
   input: {
-    backgroundColor: '#ffffff',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 12,
     minHeight: 46,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: '#0f172a',
+    color: '#F8F5FF',
   },
   liveLocationBtn: {
     minHeight: 44,
     borderRadius: 12,
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#24184D',
     borderWidth: 1,
-    borderColor: '#5eead4',
+    borderColor: '#9333EA',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 12,
   },
-  liveLocationBtnText: {
-    color: '#0f766e',
-    fontSize: 13,
-    fontWeight: '800',
-  },
+  liveLocationBtnText: { color: '#E9D5FF', fontSize: 13, fontWeight: '800' },
   textArea: { minHeight: 84, paddingTop: 10, textAlignVertical: 'top' },
   uploadRow: { flexDirection: 'row', gap: 8 },
   uploadBtn: {
     flex: 1,
     minHeight: 44,
     borderRadius: 10,
-    backgroundColor: '#e0f2fe',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#7dd3fc',
+    borderColor: '#9333EA',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  uploadBtnText: { color: '#0369a1', fontSize: 13, fontWeight: '800' },
+  uploadBtnText: { color: '#E9D5FF', fontSize: 13, fontWeight: '800' },
   mediaPreviewWrap: {
     borderRadius: 12,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#ffffff',
+    borderColor: COSMIC_BORDER,
+    backgroundColor: COSMIC_SURFACE,
   },
   mediaPreviewImg: { width: '100%', height: 180, resizeMode: 'cover' },
-  videoCard: {
-    padding: 12,
-    borderRadius: 10,
-    backgroundColor: '#0f294a',
-  },
-  videoCardTitle: { color: '#ffffff', fontSize: 13, fontWeight: '800' },
-  videoCardSub: { color: '#cbd5e1', fontSize: 11, marginTop: 2 },
-  clearMediaBtn: {
-    paddingVertical: 9,
-    alignItems: 'center',
-    backgroundColor: '#fee2e2',
-  },
-  clearMediaText: { color: '#b91c1c', fontSize: 12, fontWeight: '800' },
+  videoCard: { padding: 12, borderRadius: 10, backgroundColor: '#24184D' },
+  videoCardTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  videoCardSub: { color: '#D8B4FE', fontSize: 11, marginTop: 2 },
+  clearMediaBtn: { paddingVertical: 9, alignItems: 'center', backgroundColor: '#361327' },
+  clearMediaText: { color: '#FECDD3', fontSize: 12, fontWeight: '800' },
   publishBtn: {
-    backgroundColor: '#0d9488',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     minHeight: 48,
     borderRadius: 12,
     justifyContent: 'center',
@@ -1406,27 +1388,29 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   disabledBtn: { opacity: 0.65 },
-  publishBtnText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
+  publishBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    backgroundColor: 'rgba(8, 6, 22, 0.78)',
     justifyContent: 'center',
     padding: 18,
   },
   mapModalCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: COSMIC_CARD,
+    borderWidth: 1,
+    borderColor: '#7C3AED',
     borderRadius: 20,
     padding: 18,
     gap: 10,
   },
-  mapModalTitle: { fontSize: 17, fontWeight: '900', color: '#0f172a' },
-  mapModalSub: { fontSize: 12, fontWeight: '700', color: '#64748b' },
+  mapModalTitle: { fontSize: 17, fontWeight: '900', color: '#F8F5FF' },
+  mapModalSub: { fontSize: 12, fontWeight: '700', color: '#C4B5FD' },
   mapCanvasBox: {
     height: 165,
     borderRadius: 14,
-    backgroundColor: '#e2e8f0',
+    backgroundColor: '#201744',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: COSMIC_BORDER,
     overflow: 'hidden',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1437,46 +1421,54 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 2,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#4C2A85',
   },
   mapGridLineVertical: {
     position: 'absolute',
     top: 0,
     bottom: 0,
     width: 2,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#4C2A85',
   },
   mapPinBadge: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#dc2626',
+    backgroundColor: '#DC2626',
+    borderWidth: 2,
+    borderColor: '#FCA5A5',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  mapPinText: { fontSize: 22 },
+  mapPinText: { fontSize: 22, color: '#FFFFFF' },
   mapCoordsOverlay: {
     position: 'absolute',
     bottom: 8,
     left: 8,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: 'rgba(11, 9, 32, 0.88)',
+    borderWidth: 1,
+    borderColor: COSMIC_BORDER,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
   },
-  mapCoordsOverlayText: { color: '#ffffff', fontSize: 11, fontWeight: '800' },
-  mapPlaceHeading: { fontSize: 14, fontWeight: '800', color: '#0f172a' },
-  mapCoordDetail: { fontSize: 12, fontWeight: '700', color: '#dc2626' },
+  mapCoordsOverlayText: { color: '#E9D5FF', fontSize: 11, fontWeight: '800' },
+  mapPlaceHeading: { fontSize: 14, fontWeight: '800', color: '#F8F5FF' },
+  mapCoordDetail: { fontSize: 12, fontWeight: '700', color: '#FDA4AF' },
   openExternalMapBtn: {
-    backgroundColor: '#0284c7',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     minHeight: 44,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  openExternalMapText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
+  openExternalMapText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   profileModalCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: COSMIC_CARD,
+    borderWidth: 1,
+    borderColor: '#7C3AED',
     borderRadius: 20,
     padding: 18,
     alignItems: 'center',
@@ -1487,73 +1479,62 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#0f294a',
+    backgroundColor: '#2D1B54',
+    borderWidth: 2,
+    borderColor: ACCENT_GLOW,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  modalAvatarText: { color: '#ffffff', fontSize: 24, fontWeight: '800' },
-  modalHandle: { fontSize: 18, fontWeight: '900', color: '#0f172a' },
+  modalAvatarText: { color: '#FFFFFF', fontSize: 24, fontWeight: '800' },
+  modalHandle: { fontSize: 18, fontWeight: '900', color: '#F8F5FF' },
   statsSummaryRow: { flexDirection: 'row', gap: 16, marginVertical: 2 },
   statBox: {
     alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    backgroundColor: COSMIC_SURFACE,
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COSMIC_BORDER,
   },
-  statNumber: { fontSize: 18, fontWeight: '900', color: '#0f294a' },
-  statCaption: { fontSize: 12, color: '#64748b', fontWeight: '700' },
+  statNumber: { fontSize: 18, fontWeight: '900', color: '#F8F5FF' },
+  statCaption: { fontSize: 12, color: '#C4B5FD', fontWeight: '700' },
   modalFollowBtn: {
     width: '100%',
     minHeight: 42,
     borderRadius: 12,
-    backgroundColor: '#0f172a',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  modalFollowText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
-  profilePostsSection: {
-    width: '100%',
-    maxHeight: 230,
-    gap: 6,
-  },
-  profilePostsHeading: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#0f172a',
-  },
-  profilePostsScroll: {
-    width: '100%',
-  },
-  profilePostsContent: {
-    gap: 8,
-    paddingBottom: 4,
-  },
-  emptyProfilePostsText: {
-    fontSize: 12,
-    color: '#64748b',
-    fontStyle: 'italic',
-  },
+  modalFollowText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  profilePostsSection: { width: '100%', maxHeight: 230, gap: 6 },
+  profilePostsHeading: { fontSize: 13, fontWeight: '800', color: '#E9D5FF' },
+  profilePostsScroll: { width: '100%' },
+  profilePostsContent: { gap: 8, paddingBottom: 4 },
+  emptyProfilePostsText: { fontSize: 12, color: '#C4B5FD', fontStyle: 'italic' },
   profilePostItem: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: COSMIC_BORDER,
     borderRadius: 12,
     padding: 10,
     gap: 4,
   },
-  profilePostMeta: { fontSize: 11, fontWeight: '800', color: '#1d4ed8' },
-  profilePostBody: { fontSize: 13, color: '#1e293b', lineHeight: 18 },
-  profilePostLoc: { fontSize: 11, fontWeight: '700', color: '#dc2626' },
+  profilePostMeta: { fontSize: 11, fontWeight: '800', color: '#D8B4FE' },
+  profilePostBody: { fontSize: 13, color: '#F8F5FF', lineHeight: 18 },
+  profilePostLoc: { fontSize: 11, fontWeight: '700', color: '#FDA4AF' },
   closeModalBtn: {
     width: '100%',
     minHeight: 42,
     borderRadius: 12,
-    backgroundColor: '#f1f5f9',
+    backgroundColor: COSMIC_SURFACE,
+    borderWidth: 1,
+    borderColor: COSMIC_BORDER,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  closeModalText: { color: '#334155', fontSize: 13, fontWeight: '700' },
+  closeModalText: { color: '#E9D5FF', fontSize: 13, fontWeight: '800' },
 });

@@ -162,6 +162,116 @@ function createMailTransporter() {
   });
 }
 
+async function notifyTrustedContactsOnSos({
+  trustedContacts,
+  emergencyContactMessage,
+  alias,
+  district,
+  stateName,
+  lat,
+  lng,
+  locationUrl,
+  nearestStation,
+}) {
+  const contacts = Array.isArray(trustedContacts) ? trustedContacts : [];
+  const phones = [];
+  const emails = [];
+
+  for (const item of contacts) {
+    if (!item || typeof item !== 'object') continue;
+    const digits = String(item.phone || item.mobile || item.contactNumber || '')
+      .replace(/\D/g, '')
+      .slice(-10);
+    if (digits.length === 10 && !phones.includes(digits)) {
+      phones.push(digits);
+    }
+    const addr = String(item.email || '').trim().toLowerCase();
+    if (addr && addr.includes('@') && !emails.includes(addr)) {
+      emails.push(addr);
+    }
+  }
+
+  const mapsLink =
+    locationUrl ||
+    (lat !== null && lng !== null
+      ? `https://maps.google.com/?q=${lat},${lng}`
+      : `https://maps.google.com/?q=${encodeURIComponent(district)}`);
+
+  const message =
+    String(emergencyContactMessage || '').trim() ||
+    `Nari Raksha SOS from ${alias} in ${district}, ${stateName}. Police have been informed (${nearestStation.name}, ${nearestStation.phone}). Live location: ${mapsLink}`;
+
+  const smsResults = [];
+  const fast2SmsKey = (process.env.FAST2SMS_API_KEY || '').trim();
+
+  if (phones.length > 0 && fast2SmsKey) {
+    try {
+      const f2sRes = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+        method: 'POST',
+        headers: {
+          authorization: fast2SmsKey,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          route: 'q',
+          message,
+          language: 'english',
+          flash: 0,
+          numbers: phones.join(','),
+        }),
+      });
+      const f2sData = await f2sRes.json();
+      smsResults.push({
+        provider: 'fast2sms',
+        ok: Boolean(f2sRes.ok && f2sData.return),
+        recipients: phones,
+        detail: f2sData.message || f2sData.request_id || null,
+      });
+    } catch (err) {
+      smsResults.push({
+        provider: 'fast2sms',
+        ok: false,
+        recipients: phones,
+        detail: err.message,
+      });
+    }
+  } else if (phones.length > 0) {
+    console.log(
+      `[Nari Raksha SOS SMS Fallback] FAST2SMS_API_KEY not set. Would SMS ${phones.join(', ')}: ${message}`
+    );
+    smsResults.push({
+      provider: 'fallback_log',
+      ok: false,
+      recipients: phones,
+      detail: 'FAST2SMS_API_KEY not configured in backend/.env',
+    });
+  }
+
+  const transporter = createMailTransporter();
+  let emailSentCount = 0;
+  if (emails.length > 0 && transporter) {
+    try {
+      await transporter.sendMail({
+        from: `"Nari Raksha SOS" <${process.env.SMTP_USER}>`,
+        to: emails.join(','),
+        subject: `SOS Alert: ${alias} — Police Informed`,
+        text: message,
+      });
+      emailSentCount = emails.length;
+    } catch (err) {
+      console.warn('[Nari Raksha SOS Email Warning]', err.message);
+    }
+  }
+
+  return {
+    totalContacts: contacts.length,
+    phonesTargeted: phones.length,
+    emailsTargeted: emails.length,
+    emailSentCount,
+    smsResults,
+  };
+}
+
 // Health check
 app.get('/api/health', async (req, res) => {
   try {
@@ -469,7 +579,7 @@ app.get('/api/admin/broadcasts', (req, res) => {
   return res.json({ ok: true, broadcasts: memoryBroadcasts });
 });
 
-// Trigger SOS -> Automatically route to Nearest Police Station & save
+// Trigger SOS -> Automatically route to Nearest Police Station, notify trusted contacts, & save
 app.post('/api/sos/trigger', async (req, res) => {
   const {
     alias = 'Guardian-100',
@@ -482,12 +592,27 @@ app.post('/api/sos/trigger', async (req, res) => {
     district = 'Bengaluru Urban',
     stateName = 'Karnataka',
     batteryLevel = null,
+    trustedContacts = [],
+    locationUrl = null,
+    emergencyContactMessage = null,
   } = req.body || {};
 
   const resolvedMode = mode || triggerType || 'countdown_sos';
   const resolvedLat = latitude !== undefined ? latitude : lat ?? null;
   const resolvedLng = longitude !== undefined ? longitude : lng ?? null;
   const nearestStation = findNearestPoliceStation(resolvedLat, resolvedLng, district);
+
+  const contactNotifications = await notifyTrustedContactsOnSos({
+    trustedContacts,
+    emergencyContactMessage,
+    alias,
+    district,
+    stateName,
+    lat: resolvedLat,
+    lng: resolvedLng,
+    locationUrl,
+    nearestStation,
+  });
 
   try {
     const result = await pool.query(
@@ -500,6 +625,7 @@ app.post('/api/sos/trigger', async (req, res) => {
     const enriched = {
       ...row,
       nearestStation,
+      contactNotifications,
     };
     console.log(
       '[Nari Raksha SOS -> Supabase]',
@@ -512,6 +638,7 @@ app.post('/api/sos/trigger', async (req, res) => {
       ok: true,
       alertId: String(row.id),
       nearestStation,
+      contactNotifications,
       alert: enriched,
     });
   } catch (err) {
@@ -525,6 +652,7 @@ app.post('/api/sos/trigger', async (req, res) => {
       stateName,
       status: 'active',
       nearestStation,
+      contactNotifications,
       receivedAt: new Date().toISOString(),
     };
     memorySosAlerts.unshift(fallback);
@@ -539,6 +667,7 @@ app.post('/api/sos/trigger', async (req, res) => {
       ok: true,
       alertId: fallback.id,
       nearestStation,
+      contactNotifications,
       alert: fallback,
     });
   }

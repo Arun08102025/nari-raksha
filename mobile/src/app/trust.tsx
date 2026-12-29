@@ -159,7 +159,7 @@ export default function TrustAndSafetyScreen() {
               value={feedback}
               onChangeText={setFeedback}
               placeholder="e.g., Check landmark near Indiranagar bus stop"
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
             />
             <TouchableOpacity style={styles.primaryBtn} onPress={handleSubmitCheck}>
               <Text style={styles.primaryBtnText}>Sanitize & Log Event</Text>
@@ -190,68 +190,81 @@ export default function TrustAndSafetyScreen() {
   );
 }
 
+const COSMIC_BG = '#0B0920';
+const COSMIC_CARD = '#151030';
+const COSMIC_SURFACE = '#201744';
+const COSMIC_BORDER = '#4C2A85';
+const ACCENT = '#7C3AED';
+const ACCENT_GLOW = '#C084FC';
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F8FC' },
+  container: { flex: 1, backgroundColor: COSMIC_BG },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#0F1F3D',
+    backgroundColor: '#1A1238',
+    borderBottomWidth: 1,
+    borderBottomColor: COSMIC_BORDER,
   },
   backBtn: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 },
-  backText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  backText: { color: '#F8F5FF', fontWeight: '800', fontSize: 13 },
   headerCenter: { alignItems: 'center', flex: 1 },
-  title: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  subtitle: { color: '#CBD5E1', fontSize: 11, fontWeight: '600' },
+  title: { color: '#F8F5FF', fontSize: 16, fontWeight: '900' },
+  subtitle: { color: '#D8B4FE', fontSize: 11, fontWeight: '600' },
   clearBtn: {
-    backgroundColor: '#334155',
+    backgroundColor: COSMIC_SURFACE,
+    borderWidth: 1,
+    borderColor: COSMIC_BORDER,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  clearBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  clearBtnText: { color: '#E9D5FF', fontWeight: '800', fontSize: 12 },
   scrollContent: { padding: 14, gap: 14 },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DDE3EE',
+    borderColor: COSMIC_BORDER,
     padding: 16,
     gap: 10,
   },
-  cardHeading: { fontSize: 16, fontWeight: '900', color: '#0F1F3D' },
-  hint: { fontSize: 12, color: '#475569', lineHeight: 17 },
-  bullet: { fontSize: 13, color: '#334155', lineHeight: 19 },
+  cardHeading: { fontSize: 16, fontWeight: '900', color: '#F8F5FF' },
+  hint: { fontSize: 12, color: '#C4B5FD', lineHeight: 17 },
+  bullet: { fontSize: 13, color: '#DDD6FE', lineHeight: 19 },
   input: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 10,
     minHeight: 44,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: '#0F1F3D',
+    color: '#F8F5FF',
   },
   primaryBtn: {
-    backgroundColor: '#0E9384',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     borderRadius: 12,
     minHeight: 46,
     justifyContent: 'center',
     alignItems: 'center',
   },
   primaryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
-  resultText: { fontSize: 12, fontWeight: '700', color: '#047857' },
-  emptyText: { fontSize: 12, color: '#64748B', fontStyle: 'italic' },
+  resultText: { fontSize: 12, fontWeight: '700', color: '#6EE7B7' },
+  emptyText: { fontSize: 12, color: '#C4B5FD', fontStyle: 'italic' },
   metricRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingVertical: 6,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#3B246B',
   },
-  metricName: { fontSize: 12, fontWeight: '800', color: '#0F1F3D', flex: 1 },
-  metricTime: { fontSize: 11, color: '#64748B', fontWeight: '600' },
+  metricName: { fontSize: 12, fontWeight: '800', color: '#F8F5FF', flex: 1 },
+  metricTime: { fontSize: 11, color: '#C4B5FD', fontWeight: '600' },
 });

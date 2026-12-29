@@ -254,7 +254,7 @@ export default function AppProfileScreen() {
             <TextInput
               style={styles.inputBox}
               placeholder="Enter your name"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               value={fullName}
               onChangeText={setFullName}
             />
@@ -263,7 +263,7 @@ export default function AppProfileScreen() {
             <TextInput
               style={[styles.inputBox, styles.mutedBox]}
               placeholder="example@gmail.com"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
@@ -276,7 +276,7 @@ export default function AppProfileScreen() {
             <TextInput
               style={styles.inputBox}
               placeholder="Enter phone number"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               keyboardType="phone-pad"
               value={phone}
               onChangeText={setPhone}
@@ -295,7 +295,7 @@ export default function AppProfileScreen() {
             <TextInput
               style={[styles.inputBox, styles.addressBox]}
               placeholder="Address :"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor="#94A3B8"
               multiline
               value={address}
               onChangeText={setAddress}
@@ -320,27 +320,27 @@ export default function AppProfileScreen() {
 
             <View style={styles.infoBlock}>
               <Text style={styles.infoCaption}>Email</Text>
-              <Text style={styles.infoCrimsonText}>{email || 'Not set'}</Text>
+              <Text style={styles.infoAccentText}>{email || 'Not set'}</Text>
             </View>
 
             <View style={styles.infoBlock}>
               <Text style={styles.infoCaption}>Phone</Text>
-              <Text style={styles.infoCrimsonText}>{phone || 'Not set'}</Text>
+              <Text style={styles.infoAccentText}>{phone || 'Not set'}</Text>
             </View>
 
             <View style={styles.infoBlock}>
               <Text style={styles.infoCaption}>Address</Text>
-              <Text style={styles.infoCrimsonText}>{address.trim() ? address.trim() : 'NA'}</Text>
+              <Text style={styles.infoAccentText}>{address.trim() ? address.trim() : 'NA'}</Text>
             </View>
 
             <View style={styles.infoBlock}>
               <Text style={styles.infoCaption}>Home District</Text>
-              <Text style={styles.infoCrimsonText}>{homeDistrict}</Text>
+              <Text style={styles.infoAccentText}>{homeDistrict}</Text>
             </View>
 
             <View style={styles.infoBlock}>
               <Text style={styles.infoCaption}>Gender</Text>
-              <Text style={styles.infoCrimsonText}>{gender}</Text>
+              <Text style={styles.infoAccentText}>{gender}</Text>
             </View>
 
             <View style={styles.sessionBox}>
@@ -420,7 +420,7 @@ export default function AppProfileScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#ffffff' },
+  container: { flex: 1, backgroundColor: '#0B0920' },
   content: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 36 },
   topBar: {
     flexDirection: 'row',
@@ -428,17 +428,26 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     minHeight: 44,
   },
-  backBtn: { width: 40, height: 40, justifyContent: 'center', alignItems: 'flex-start' },
-  backArrow: { fontSize: 22, color: '#111827', fontWeight: '700' },
-  screenTitle: { fontSize: 20, fontWeight: '800', color: '#111827' },
+  backBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#201744',
+    borderWidth: 1,
+    borderColor: '#4C2A85',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backArrow: { fontSize: 20, color: '#F8F5FF', fontWeight: '800' },
+  screenTitle: { fontSize: 20, fontWeight: '900', color: '#F8F5FF' },
   topSpacer: { width: 40 },
   underlineAccent: {
-    width: 44,
+    width: 48,
     height: 3,
-    backgroundColor: '#b91c1c',
+    backgroundColor: '#A855F7',
     alignSelf: 'center',
     borderRadius: 2,
-    marginTop: 6,
+    marginTop: 8,
     marginBottom: 18,
   },
   avatarSection: { alignItems: 'center', marginBottom: 18 },
@@ -447,14 +456,14 @@ const styles = StyleSheet.create({
     height: 112,
     borderRadius: 56,
     borderWidth: 2,
-    borderColor: '#991b1b',
-    backgroundColor: '#f1f5f9',
+    borderColor: '#A855F7',
+    backgroundColor: '#201744',
     justifyContent: 'center',
     alignItems: 'center',
     position: 'relative',
   },
   avatarImg: { width: 108, height: 108, borderRadius: 54 },
-  avatarInitial: { fontSize: 40, fontWeight: '800', color: '#334155' },
+  avatarInitial: { fontSize: 40, fontWeight: '900', color: '#E9D5FF' },
   badgeBtn: {
     position: 'absolute',
     right: 2,
@@ -462,54 +471,65 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#991b1b',
+    backgroundColor: '#7C3AED',
+    borderWidth: 1,
+    borderColor: '#E9D5FF',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  badgeText: { color: '#ffffff', fontSize: 14, fontWeight: '800' },
+  badgeText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
   selectPhotoLabel: {
     marginTop: 10,
     fontSize: 12,
     fontWeight: '800',
     letterSpacing: 0.6,
-    color: '#111827',
+    color: '#D8B4FE',
   },
-  formWrap: { gap: 8 },
+  formWrap: {
+    gap: 8,
+    backgroundColor: '#151030',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#4C2A85',
+    padding: 16,
+  },
   fieldLabel: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#1f2937',
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#D8B4FE',
     marginTop: 6,
     marginBottom: 2,
   },
-  reqStar: { color: '#dc2626' },
+  reqStar: { color: '#FB7185' },
   selectBox: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#201744',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#4C2A85',
     borderRadius: 12,
     minHeight: 50,
     paddingHorizontal: 14,
   },
-  selectValue: { fontSize: 15, color: '#111827', fontWeight: '500' },
-  chevron: { fontSize: 16, color: '#991b1b', fontWeight: '800' },
+  selectValue: { fontSize: 15, color: '#F8F5FF', fontWeight: '600' },
+  chevron: { fontSize: 16, color: '#C084FC', fontWeight: '800' },
   inputBox: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#201744',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#4C2A85',
     borderRadius: 12,
     minHeight: 50,
     paddingHorizontal: 14,
     fontSize: 15,
-    color: '#111827',
+    color: '#F8F5FF',
   },
-  mutedBox: { backgroundColor: '#f1f5f9' },
+  mutedBox: { backgroundColor: '#1A1238' },
   addressBox: { minHeight: 105, paddingTop: 12, textAlignVertical: 'top' },
   updateBtn: {
-    backgroundColor: '#56b95c',
+    backgroundColor: '#7C3AED',
+    borderWidth: 1,
+    borderColor: '#C084FC',
     minHeight: 52,
     borderRadius: 12,
     justifyContent: 'center',
@@ -517,76 +537,78 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   updateBtnText: {
-    color: '#ffffff',
+    color: '#FFFFFF',
     fontSize: 15,
-    fontWeight: '800',
+    fontWeight: '900',
     letterSpacing: 0.8,
   },
   disabledBtn: { opacity: 0.65 },
   infoCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#151030',
     borderRadius: 18,
     padding: 18,
     borderWidth: 1,
-    borderColor: '#f1f5f9',
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    borderColor: '#4C2A85',
     gap: 14,
   },
   infoBlock: { gap: 3 },
-  infoCaption: { fontSize: 12, color: '#6b7280', fontWeight: '600' },
-  infoMainText: { fontSize: 16, color: '#111827', fontWeight: '700' },
-  infoCrimsonText: { fontSize: 16, color: '#991b1b', fontWeight: '700' },
+  infoCaption: { fontSize: 12, color: '#C4B5FD', fontWeight: '600' },
+  infoMainText: { fontSize: 16, color: '#F8F5FF', fontWeight: '800' },
+  infoAccentText: { fontSize: 16, color: '#D8B4FE', fontWeight: '700' },
   sessionBox: {
     marginTop: 6,
-    backgroundColor: '#fff5f5',
+    backgroundColor: '#2B0D1B',
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#fee2e2',
+    borderColor: '#F43F5E',
     gap: 12,
   },
   sessionNote: {
     fontSize: 13,
-    color: '#7f1d1d',
+    color: '#FECDD3',
     textAlign: 'center',
     lineHeight: 19,
   },
   logoutBtn: {
-    backgroundColor: '#f44336',
+    backgroundColor: '#DC2626',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
     minHeight: 48,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   reloginBtn: {
-    backgroundColor: '#0d9488',
+    backgroundColor: '#7C3AED',
+    borderWidth: 1,
+    borderColor: '#C084FC',
     minHeight: 48,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  logoutText: { color: '#ffffff', fontSize: 15, fontWeight: '800' },
+  logoutText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(8, 6, 22, 0.78)',
     justifyContent: 'center',
     padding: 20,
   },
   modalCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 16,
+    backgroundColor: '#181136',
+    borderWidth: 1,
+    borderColor: '#6D28D9',
+    borderRadius: 18,
     padding: 16,
     gap: 6,
   },
-  modalTitle: { fontSize: 16, fontWeight: '800', color: '#111827', marginBottom: 8 },
+  modalTitle: { fontSize: 16, fontWeight: '900', color: '#F8F5FF', marginBottom: 8 },
   modalOption: {
     paddingVertical: 12,
     paddingHorizontal: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f1f5f9',
+    borderBottomColor: '#3B246B',
   },
-  modalOptionText: { fontSize: 15, color: '#111827', fontWeight: '600' },
+  modalOptionText: { fontSize: 15, color: '#F8F5FF', fontWeight: '600' },
 });

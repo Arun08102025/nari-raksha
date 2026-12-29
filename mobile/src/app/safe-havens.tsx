@@ -10,12 +10,11 @@ import {
   Alert,
   Linking,
   Share,
-  Modal,
 } from 'react-native';
 import * as Location from 'expo-location';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect } from 'expo-router';
-import { getOrCreateGuardianAlias, verifyDecoyInput } from '../utils/security';
+import { getOrCreateGuardianAlias } from '../utils/security';
 import { AppLanguage, getStrings, LANGUAGE_STORAGE_KEY } from '../utils/i18n';
 import { DISTRICT_STORAGE_KEY, STATE_STORAGE_KEY } from './dashboard';
 import { API_URL } from '../../constants/api';
@@ -45,6 +44,8 @@ interface SafetyPlace {
   name: string;
   category: 'police' | 'safe_haven';
   district: string;
+  lat: number;
+  lng: number;
   phone: string;
   email?: string;
   address: string;
@@ -58,6 +59,8 @@ const SAFETY_PLACES: SafetyPlace[] = [
     name: 'Jnanabharathi Traffic Police Station',
     category: 'police',
     district: 'Bengaluru Urban',
+    lat: 12.9462,
+    lng: 77.5082,
     phone: '+919480801137',
     email: 'jnanabharathitrfbcp@ksp.gov.in',
     address: '179, 2nd F Rd, 5 Block, 2nd Stage, Nagarabhavi, Bengaluru, Karnataka 560072',
@@ -69,6 +72,8 @@ const SAFETY_PLACES: SafetyPlace[] = [
     name: 'Kamakshipalya Police Station',
     category: 'police',
     district: 'Bengaluru Urban',
+    lat: 12.9818,
+    lng: 77.5357,
     phone: '+919480801420',
     email: 'kamakshipalyabcp@ksp.gov.in',
     address: 'Kamakshipalya Main Rd, West Zone, Bengaluru, Karnataka 560079',
@@ -80,6 +85,8 @@ const SAFETY_PLACES: SafetyPlace[] = [
     name: '24/7 Metro & Transit Safe Haven',
     category: 'safe_haven',
     district: 'Bengaluru Urban',
+    lat: 12.9757,
+    lng: 77.6066,
     phone: '112',
     address: 'Main Transit Concourse & Illuminated Exit Gate, Bengaluru',
     hours: 'Open Late & Night · Security Guarded',
@@ -90,6 +97,8 @@ const SAFETY_PLACES: SafetyPlace[] = [
     name: 'Saraswathipuram Women & Civic Help Point',
     category: 'police',
     district: 'Mysuru',
+    lat: 12.3025,
+    lng: 76.6253,
     phone: '112',
     email: 'mysuruwomenps@ksp.gov.in',
     address: 'Saraswathipuram Main Rd, Mysuru, Karnataka 570009',
@@ -101,12 +110,28 @@ const SAFETY_PLACES: SafetyPlace[] = [
     name: 'Hampankatta Safe Haven & Commute Desk',
     category: 'safe_haven',
     district: 'Dakshina Kannada',
+    lat: 12.8712,
+    lng: 74.8431,
     phone: '181',
     address: 'Hampankatta Transit Circle, Mangaluru, Karnataka 575001',
     hours: '24/7 Safe Waiting & Help Desk',
     womenHelpdesk: true,
   },
 ];
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const earthRadiusKm = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  return earthRadiusKm * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 function formatElapsed(startedAt: number): string {
   const mins = Math.max(0, Math.floor((Date.now() - startedAt) / 60_000));
@@ -121,7 +146,6 @@ export default function SafeHavensAndCommuteScreen() {
   const [stateName, setStateName] = useState('Karnataka');
   const [alias, setAlias] = useState('Guardian-100');
 
-  // Google Maps-style continuous Live Location Sharing ("Until you turn this off")
   const [liveShare, setLiveShare] = useState<LiveShareState>({
     active: false,
     sessionId: '',
@@ -132,8 +156,6 @@ export default function SafeHavensAndCommuteScreen() {
     updatesSent: 0,
   });
   const [elapsedLabel, setElapsedLabel] = useState('0m');
-  const [stopPinModal, setStopPinModal] = useState(false);
-  const [stopPinInput, setStopPinInput] = useState('');
   const watchSubRef = useRef<Location.LocationSubscription | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -146,6 +168,7 @@ export default function SafeHavensAndCommuteScreen() {
 
   useFocusEffect(
     React.useCallback(() => {
+      let active = true;
       (async () => {
         const [savedLang, savedDist, savedState, savedNotif, savedLog, savedLive, curAlias] =
           await Promise.all([
@@ -158,6 +181,7 @@ export default function SafeHavensAndCommuteScreen() {
             getOrCreateGuardianAlias(),
           ]);
 
+        if (!active) return;
         if (savedLang === 'en' || savedLang === 'kn' || savedLang === 'hi') {
           setLang(savedLang);
         }
@@ -185,6 +209,10 @@ export default function SafeHavensAndCommuteScreen() {
         }
         setAlias(curAlias);
       })();
+
+      return () => {
+        active = false;
+      };
     }, [])
   );
 
@@ -339,32 +367,38 @@ export default function SafeHavensAndCommuteScreen() {
       updatesSent: 0,
     };
     setLiveShare(stopped);
-    setStopPinInput('');
-    setStopPinModal(false);
     await AsyncStorage.setItem(LIVE_SHARE_STORAGE_KEY, JSON.stringify(stopped));
   };
 
-  const handleStopLiveSharePress = () => {
-    setStopPinInput('');
-    setStopPinModal(true);
-  };
+  const placesWithDistance = useMemo(() => {
+    const hasCoords = liveShare.lat !== null && liveShare.lng !== null;
+    const normalizedDistrict = district.trim().toLowerCase();
 
-  const confirmStopWithPinOrBypass = async () => {
-    if (!stopPinInput.trim()) {
-      await finalizeStopLiveShare();
-      return;
-    }
-    const mode = await verifyDecoyInput(stopPinInput.trim());
-    if (mode === 'unlock' || mode === 'silent_sos' || stopPinInput.trim() === '1122') {
-      await finalizeStopLiveShare();
-    } else {
-      Alert.alert('PIN Check', 'Enter your unlock PIN or leave blank to stop.');
-    }
-  };
+    return SAFETY_PLACES.map((place) => {
+      const distanceKm = hasCoords
+        ? haversineKm(liveShare.lat as number, liveShare.lng as number, place.lat, place.lng)
+        : null;
+      const sameDistrict = place.district.trim().toLowerCase() === normalizedDistrict;
+      return { place, distanceKm, sameDistrict };
+    }).sort((a, b) => {
+      if (a.distanceKm !== null && b.distanceKm !== null) {
+        return a.distanceKm - b.distanceKm;
+      }
+      if (a.sameDistrict !== b.sameDistrict) {
+        return a.sameDistrict ? -1 : 1;
+      }
+      return a.place.name.localeCompare(b.place.name);
+    });
+  }, [liveShare.lat, liveShare.lng, district]);
+
+  const nearestPoliceStation = useMemo(() => {
+    const policeEntries = placesWithDistance.filter((item) => item.place.category === 'police');
+    return policeEntries[0] || null;
+  }, [placesWithDistance]);
 
   const filteredPlaces = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return SAFETY_PLACES.filter((place) => {
+    return placesWithDistance.filter(({ place }) => {
       if (filterType !== 'all' && place.category !== filterType) return false;
       if (womenDeskOnly && !place.womenHelpdesk) return false;
       if (!q) return true;
@@ -374,7 +408,7 @@ export default function SafeHavensAndCommuteScreen() {
         place.district.toLowerCase().includes(q)
       );
     });
-  }, [searchQuery, filterType, womenDeskOnly]);
+  }, [placesWithDistance, searchQuery, filterType, womenDeskOnly]);
 
   const toggleNotifications = async () => {
     const next = !notificationsEnabled;
@@ -441,12 +475,10 @@ export default function SafeHavensAndCommuteScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
-        {/* Header with Live Status Pill */}
         <View style={styles.topHeaderBar}>
           <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
             <Text style={styles.backText}>← Back</Text>
           </TouchableOpacity>
-
           <View
             style={[
               styles.liveStatusBadge,
@@ -469,7 +501,18 @@ export default function SafeHavensAndCommuteScreen() {
           {district}, {stateName} · {alias}
         </Text>
 
-        {/* Google Maps-Style "Until You Turn This Off" Live Location Card */}
+        {nearestPoliceStation && (
+          <View style={styles.nearestCard}>
+            <Text style={styles.nearestLabel}>Nearest Police Station</Text>
+            <Text style={styles.nearestName}>{nearestPoliceStation.place.name}</Text>
+            <Text style={styles.nearestMeta}>
+              {nearestPoliceStation.distanceKm !== null
+                ? `${nearestPoliceStation.distanceKm.toFixed(2)} km away · ${nearestPoliceStation.place.district}`
+                : `${nearestPoliceStation.place.district} · Enable GPS for exact distance`}
+            </Text>
+          </View>
+        )}
+
         <View style={styles.liveCard}>
           <View style={styles.liveCardTop}>
             <View style={{ flex: 1 }}>
@@ -515,7 +558,7 @@ export default function SafeHavensAndCommuteScreen() {
                 )}
                 <TouchableOpacity
                   style={styles.stopShareBtn}
-                  onPress={handleStopLiveSharePress}
+                  onPress={() => void finalizeStopLiveShare()}
                 >
                   <Text style={styles.whiteBold}>Stop Sharing</Text>
                 </TouchableOpacity>
@@ -525,25 +568,21 @@ export default function SafeHavensAndCommuteScreen() {
                 style={styles.tealBtn}
                 onPress={() => void startUntilStoppedLiveShare()}
               >
-                <Text style={styles.whiteBold}>
-                  Start Live Location (Until Turned Off)
-                </Text>
+                <Text style={styles.whiteBold}>Start Live Location (Until Turned Off)</Text>
               </TouchableOpacity>
             )}
           </View>
         </View>
 
-        {/* Search & Filter Card */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Find Police Station or Safe Haven</Text>
           <TextInput
             style={styles.searchInput}
             placeholder="Search station name, area, or district..."
-            placeholderTextColor="#64748b"
+            placeholderTextColor="#94a3b8"
             value={searchQuery}
             onChangeText={setSearchQuery}
           />
-
           <View style={styles.rowGap}>
             {(
               [
@@ -568,7 +607,6 @@ export default function SafeHavensAndCommuteScreen() {
               </TouchableOpacity>
             ))}
           </View>
-
           <TouchableOpacity
             style={[styles.womenChip, womenDeskOnly && styles.womenChipActive]}
             onPress={() => setWomenDeskOnly((v) => !v)}
@@ -581,7 +619,6 @@ export default function SafeHavensAndCommuteScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Station & Safe Haven Cards */}
         {filteredPlaces.length === 0 ? (
           <View style={styles.card}>
             <Text style={styles.cardDesc}>
@@ -589,7 +626,7 @@ export default function SafeHavensAndCommuteScreen() {
             </Text>
           </View>
         ) : (
-          filteredPlaces.map((place) => (
+          filteredPlaces.map(({ place, distanceKm }) => (
             <View key={place.id} style={styles.stationCard}>
               <View style={styles.stationTopRow}>
                 <Text style={styles.stationName}>{place.name}</Text>
@@ -599,9 +636,9 @@ export default function SafeHavensAndCommuteScreen() {
                   </Text>
                 </View>
               </View>
-
               <Text style={styles.stationHours}>
                 {place.hours} · {place.district}
+                {distanceKm !== null ? ` · ${distanceKm.toFixed(2)} km` : ''}
               </Text>
 
               <View style={styles.detailRow}>
@@ -655,13 +692,11 @@ export default function SafeHavensAndCommuteScreen() {
           ))
         )}
 
-        {/* Notification Option Card */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>{t.notificationsLabel}</Text>
           <Text style={styles.cardDesc}>
             Receive alerts for safe-haven arrival, timed commute check-ins, and route updates.
           </Text>
-
           <TouchableOpacity
             accessibilityLabel="Toggle Safe Haven Notifications"
             style={[styles.notifToggleBtn, notificationsEnabled && styles.notifToggleActive]}
@@ -676,7 +711,6 @@ export default function SafeHavensAndCommuteScreen() {
               {notificationsEnabled ? t.notificationsOn : t.notificationsOff}
             </Text>
           </TouchableOpacity>
-
           <TouchableOpacity
             style={styles.tealBtn}
             onPress={() => void pushSafetyNotification()}
@@ -685,7 +719,6 @@ export default function SafeHavensAndCommuteScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Commute Check-In & Share */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Commute Check-In & Live Share</Text>
           <View style={styles.rowGap}>
@@ -697,10 +730,7 @@ export default function SafeHavensAndCommuteScreen() {
                 {checkInActive ? 'Check-In Active' : 'Start 10s Check-In'}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.outlineBtn}
-              onPress={() => void shareLiveCommute()}
-            >
+            <TouchableOpacity style={styles.outlineBtn} onPress={() => void shareLiveCommute()}>
               <Text style={styles.navyBold}>
                 {liveShare.active ? 'Share Live Link' : 'Share Commute'}
               </Text>
@@ -708,7 +738,6 @@ export default function SafeHavensAndCommuteScreen() {
           </View>
         </View>
 
-        {/* Recent Safety Notifications */}
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Recent Notifications ({alertHistory.length})</Text>
           {alertHistory.length === 0 ? (
@@ -722,47 +751,12 @@ export default function SafeHavensAndCommuteScreen() {
           )}
         </View>
       </ScrollView>
-
-      {/* Stop Live Location Modal */}
-      <Modal visible={stopPinModal} transparent animationType="fade">
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalBox}>
-            <Text style={styles.modalTitle}>Stop Live Location Sharing?</Text>
-            <Text style={styles.cardDesc}>
-              Optional: enter your unlock PIN to confirm stopping, or tap Stop Now.
-            </Text>
-            <TextInput
-              style={styles.pinInput}
-              placeholder="Optional Unlock PIN"
-              placeholderTextColor="#64748b"
-              keyboardType="numeric"
-              secureTextEntry
-              value={stopPinInput}
-              onChangeText={setStopPinInput}
-            />
-            <View style={styles.rowGap}>
-              <TouchableOpacity
-                style={styles.modalCancelBtn}
-                onPress={() => setStopPinModal(false)}
-              >
-                <Text style={styles.navyBold}>Keep Sharing</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.stopShareBtn}
-                onPress={() => void confirmStopWithPinOrBypass()}
-              >
-                <Text style={styles.whiteBold}>Stop Now</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f8fc' },
+  container: { flex: 1, backgroundColor: '#0b0920' },
   content: { padding: 16, paddingBottom: 32 },
   topHeaderBar: {
     flexDirection: 'row',
@@ -771,7 +765,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   backBtn: { minHeight: 48, justifyContent: 'center', paddingHorizontal: 4 },
-  backText: { color: '#0f294a', fontWeight: '800', fontSize: 14 },
+  backText: { color: '#e9d5ff', fontWeight: '800', fontSize: 14 },
   liveStatusBadge: {
     minHeight: 36,
     paddingHorizontal: 12,
@@ -780,33 +774,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
   },
-  liveStatusBadgeActive: {
-    backgroundColor: '#e3f5ec',
-    borderColor: '#1b6b47',
-  },
-  liveStatusBadgeIdle: {
-    backgroundColor: '#f1f5f9',
-    borderColor: '#cbd5e1',
-  },
+  liveStatusBadgeActive: { backgroundColor: '#132f2b', borderColor: '#34d399' },
+  liveStatusBadgeIdle: { backgroundColor: '#1f1642', borderColor: '#4c2a85' },
   liveStatusBadgeText: { fontSize: 12, fontWeight: '900' },
-  liveStatusTextActive: { color: '#0f452d' },
-  liveStatusTextIdle: { color: '#475569' },
-  heading: { color: '#0f294a', fontSize: 21, fontWeight: '900' },
-  subHeading: {
-    color: '#0d9488',
-    fontSize: 12,
-    fontWeight: '800',
-    marginTop: 2,
-    marginBottom: 14,
+  liveStatusTextActive: { color: '#6ee7b7' },
+  liveStatusTextIdle: { color: '#c4b5fd' },
+  heading: { color: '#f8f5ff', fontSize: 21, fontWeight: '900', marginTop: 2 },
+  subHeading: { color: '#c084fc', fontSize: 12, fontWeight: '800', marginTop: 2, marginBottom: 14 },
+  nearestCard: {
+    backgroundColor: '#1a143c',
+    borderRadius: 16,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: '#7c3aed',
+    marginBottom: 12,
   },
+  nearestLabel: { color: '#d8b4fe', fontSize: 11, fontWeight: '900' },
+  nearestName: { color: '#f8f5ff', fontSize: 15, fontWeight: '900', marginTop: 2 },
+  nearestMeta: { color: '#cbd5e1', fontSize: 12, fontWeight: '700', marginTop: 2 },
   liveCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#151030',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#4c2a85',
     borderTopWidth: 4,
-    borderTopColor: '#0d9488',
+    borderTopColor: '#a855f7',
     marginBottom: 14,
   },
   liveCardTop: {
@@ -816,30 +809,30 @@ const styles = StyleSheet.create({
     gap: 10,
     marginBottom: 10,
   },
-  liveCardTitle: { color: '#0f294a', fontSize: 16, fontWeight: '900' },
-  liveCardSub: { color: '#475569', fontSize: 12, marginTop: 2 },
+  liveCardTitle: { color: '#f8f5ff', fontSize: 16, fontWeight: '900' },
+  liveCardSub: { color: '#c4b5fd', fontSize: 12, marginTop: 2 },
   sessionTag: {
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#28164f',
     borderWidth: 1,
-    borderColor: '#99f6e4',
+    borderColor: '#9333ea',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
   },
-  sessionTagText: { color: '#0f766e', fontSize: 10, fontWeight: '900' },
+  sessionTagText: { color: '#e9d5ff', fontSize: 10, fontWeight: '900' },
   coordsBox: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#201744',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#4c2a85',
     borderRadius: 12,
     padding: 12,
     marginBottom: 12,
   },
-  coordsText: { color: '#0f294a', fontSize: 13, fontWeight: '800' },
-  coordsMeta: { color: '#0d9488', fontSize: 11, fontWeight: '700', marginTop: 3 },
+  coordsText: { color: '#f8f5ff', fontSize: 13, fontWeight: '800' },
+  coordsMeta: { color: '#6ee7b7', fontSize: 11, fontWeight: '700', marginTop: 3 },
   stopShareBtn: {
     flex: 1,
-    backgroundColor: '#c81e1e',
+    backgroundColor: '#dc2626',
     minHeight: 48,
     borderRadius: 12,
     justifyContent: 'center',
@@ -847,23 +840,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#151030',
     borderRadius: 16,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#dce5f2',
+    borderColor: '#3b246b',
     marginBottom: 14,
   },
-  cardTitle: { color: '#0f294a', fontSize: 15, fontWeight: '900', marginBottom: 6 },
-  cardDesc: { color: '#475569', fontSize: 12, lineHeight: 18, marginBottom: 12 },
+  cardTitle: { color: '#f8f5ff', fontSize: 15, fontWeight: '900', marginBottom: 6 },
+  cardDesc: { color: '#c4b5fd', fontSize: 12, lineHeight: 18, marginBottom: 12 },
   searchInput: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#201744',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#4c2a85',
     borderRadius: 12,
     minHeight: 48,
     paddingHorizontal: 12,
-    color: '#0f294a',
+    color: '#f8f5ff',
     marginBottom: 10,
   },
   rowGap: { flexDirection: 'row', gap: 8, marginBottom: 4 },
@@ -871,38 +864,38 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 44,
     borderRadius: 10,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#201744',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#4c2a85',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 6,
   },
-  filterChipActive: { backgroundColor: '#0f294a', borderColor: '#0f294a' },
-  filterChipText: { color: '#0f294a', fontSize: 11, fontWeight: '800' },
+  filterChipActive: { backgroundColor: '#7c3aed', borderColor: '#c084fc' },
+  filterChipText: { color: '#e9d5ff', fontSize: 11, fontWeight: '800' },
   filterChipTextActive: { color: '#ffffff' },
   womenChip: {
     marginTop: 6,
     minHeight: 46,
     borderRadius: 10,
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#24184d',
     borderWidth: 1,
-    borderColor: '#99f6e4',
+    borderColor: '#9333ea',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 10,
   },
-  womenChipActive: { backgroundColor: '#0d9488', borderColor: '#0d9488' },
-  womenChipText: { color: '#0f766e', fontSize: 12, fontWeight: '800' },
+  womenChipActive: { backgroundColor: '#9333ea', borderColor: '#e9d5ff' },
+  womenChipText: { color: '#e9d5ff', fontSize: 12, fontWeight: '800' },
   womenChipTextActive: { color: '#ffffff' },
   stationCard: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#151030',
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#4c2a85',
     borderLeftWidth: 5,
-    borderLeftColor: '#0d9488',
+    borderLeftColor: '#a855f7',
     marginBottom: 14,
   },
   stationTopRow: {
@@ -911,39 +904,33 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
   },
-  stationName: { flex: 1, color: '#0f294a', fontSize: 16, fontWeight: '900' },
+  stationName: { flex: 1, color: '#f8f5ff', fontSize: 16, fontWeight: '900' },
   tealBadge: {
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#28164f',
     borderWidth: 1,
-    borderColor: '#99f6e4',
+    borderColor: '#9333ea',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
   },
-  tealBadgeText: { color: '#0f766e', fontSize: 10, fontWeight: '900' },
-  stationHours: {
-    color: '#475569',
-    fontSize: 12,
-    fontWeight: '700',
-    marginTop: 4,
-    marginBottom: 12,
-  },
+  tealBadgeText: { color: '#e9d5ff', fontSize: 10, fontWeight: '900' },
+  stationHours: { color: '#c4b5fd', fontSize: 12, fontWeight: '700', marginTop: 4, marginBottom: 12 },
   detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#201744',
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#3b246b',
     marginBottom: 8,
   },
-  detailLabel: { color: '#0d9488', fontSize: 11, fontWeight: '800' },
-  detailValue: { color: '#0f294a', fontSize: 13, fontWeight: '700', marginTop: 2 },
+  detailLabel: { color: '#c084fc', fontSize: 11, fontWeight: '800' },
+  detailValue: { color: '#f8f5ff', fontSize: 13, fontWeight: '700', marginTop: 2 },
   roundActionBtn: {
-    backgroundColor: '#0f294a',
+    backgroundColor: '#7c3aed',
     minWidth: 58,
     minHeight: 46,
     borderRadius: 23,
@@ -952,7 +939,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   roundTealBtn: {
-    backgroundColor: '#0d9488',
+    backgroundColor: '#9333ea',
     minWidth: 58,
     minHeight: 46,
     borderRadius: 23,
@@ -961,9 +948,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   roundOutlineBtn: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#28164f',
     borderWidth: 1,
-    borderColor: '#0f294a',
+    borderColor: '#c084fc',
     minWidth: 58,
     minHeight: 46,
     borderRadius: 23,
@@ -975,9 +962,9 @@ const styles = StyleSheet.create({
     marginTop: 4,
     minHeight: 48,
     borderRadius: 12,
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#28164f',
     borderWidth: 1,
-    borderColor: '#99f6e4',
+    borderColor: '#9333ea',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -985,18 +972,18 @@ const styles = StyleSheet.create({
     minHeight: 48,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    backgroundColor: '#f8fafc',
+    borderColor: '#4c2a85',
+    backgroundColor: '#201744',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 10,
   },
-  notifToggleActive: { backgroundColor: '#0f294a', borderColor: '#0f294a' },
-  notifToggleText: { color: '#0f294a', fontWeight: '800', fontSize: 13 },
+  notifToggleActive: { backgroundColor: '#7c3aed', borderColor: '#c084fc' },
+  notifToggleText: { color: '#e9d5ff', fontWeight: '800', fontSize: 13 },
   notifToggleTextActive: { color: '#ffffff' },
   tealBtn: {
     flex: 1,
-    backgroundColor: '#0d9488',
+    backgroundColor: '#7c3aed',
     minHeight: 48,
     borderRadius: 12,
     justifyContent: 'center',
@@ -1005,7 +992,7 @@ const styles = StyleSheet.create({
   },
   navyBtn: {
     flex: 1,
-    backgroundColor: '#0f294a',
+    backgroundColor: '#5b21b6',
     minHeight: 48,
     borderRadius: 12,
     justifyContent: 'center',
@@ -1014,42 +1001,16 @@ const styles = StyleSheet.create({
   },
   outlineBtn: {
     flex: 1,
-    backgroundColor: '#f0fdfa',
+    backgroundColor: '#24184d',
     borderWidth: 1,
-    borderColor: '#99f6e4',
+    borderColor: '#9333ea',
     minHeight: 48,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 8,
   },
-  logItem: { color: '#334155', fontSize: 12, lineHeight: 18, marginBottom: 6 },
+  logItem: { color: '#ddd6fe', fontSize: 12, lineHeight: 18, marginBottom: 6 },
   whiteBold: { color: '#ffffff', fontWeight: '800', fontSize: 12, textAlign: 'center' },
-  navyBold: { color: '#0f294a', fontWeight: '800', fontSize: 13 },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  modalBox: { backgroundColor: '#ffffff', borderRadius: 16, padding: 18 },
-  modalTitle: { color: '#0f294a', fontSize: 16, fontWeight: '900', marginBottom: 6 },
-  pinInput: {
-    backgroundColor: '#f8fafc',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
-    minHeight: 48,
-    paddingHorizontal: 12,
-    color: '#0f294a',
-    marginBottom: 12,
-  },
-  modalCancelBtn: {
-    flex: 1,
-    backgroundColor: '#e2e8f0',
-    minHeight: 48,
-    borderRadius: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  navyBold: { color: '#f8f5ff', fontWeight: '800', fontSize: 13 },
 });

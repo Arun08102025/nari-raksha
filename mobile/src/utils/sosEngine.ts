@@ -90,6 +90,23 @@ async function getCurrentCoordinates(): Promise<{ lat: number; lng: number }> {
   return { lat: 12.9716, lng: 77.5946 };
 }
 
+function buildEmergencyContactMessage(params: {
+  alias: string;
+  district: string;
+  stateName: string;
+  locationUrl: string;
+  mode: 'live_sos' | 'silent_duress';
+  stationName?: string;
+  helpline?: string;
+}): string {
+  const { alias, district, stateName, locationUrl, mode, stationName, helpline } = params;
+  const policeInfo = stationName
+    ? `Police have been informed (${stationName}, helpline ${helpline || '112'}).`
+    : `Police have been informed (helpline ${helpline || '112'}).`;
+  const modeLabel = mode === 'silent_duress' ? 'Silent SOS' : 'SOS';
+  return `${modeLabel} triggered by ${alias} in ${district}, ${stateName}. ${policeInfo} Live location: ${locationUrl}`;
+}
+
 export async function dispatchSos(payload: SosPayload): Promise<SosDispatchResult> {
   const normalizedMode =
     payload.mode ||
@@ -108,9 +125,18 @@ export async function dispatchSos(payload: SosPayload): Promise<SosDispatchResul
 
   const resolvedAlias = payload.alias || profile?.fullName || aliasFromStore || 'Guardian-100';
   const resolvedDistrict = payload.district || profile?.homeDistrict || 'Bengaluru Urban';
+  const resolvedState = payload.stateName || 'Karnataka';
   const locationUrl =
     payload.locationUrl ||
     `https://maps.google.com/?q=${coords.lat},${coords.lng}`;
+
+  const emergencyContactMessage = buildEmergencyContactMessage({
+    alias: resolvedAlias,
+    district: resolvedDistrict,
+    stateName: resolvedState,
+    locationUrl,
+    mode: normalizedMode,
+  });
 
   const res = await fetch(`${API_URL}/api/sos/trigger`, {
     method: 'POST',
@@ -120,14 +146,16 @@ export async function dispatchSos(payload: SosPayload): Promise<SosDispatchResul
       mode: normalizedMode,
       triggerType: payload.triggerType || normalizedMode,
       district: resolvedDistrict,
-      stateName: payload.stateName || 'Karnataka',
+      stateName: resolvedState,
       lat: coords.lat,
       lng: coords.lng,
       locationUrl,
       trustedContacts: contacts,
+      policeInformed: true,
+      emergencyContactMessage,
       note: payload.testMode
         ? `[TEST ALERT] ${payload.note || 'Diagnostic SOS check'}`.trim()
-        : (payload.note || `SOS triggered (${payload.triggerType || normalizedMode}) — Location: ${locationUrl}`).trim(),
+        : (payload.note || `SOS triggered (${payload.triggerType || normalizedMode}) — Police informed · Location: ${locationUrl}`).trim(),
     }),
   });
 

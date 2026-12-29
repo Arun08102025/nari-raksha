@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import * as Speech from 'expo-speech';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router } from 'expo-router';
 
 type LangCode = 'en-IN' | 'hi-IN' | 'kn-IN' | 'ta-IN' | 'te-IN' | 'mr-IN';
 
@@ -147,42 +148,42 @@ const LESSONS: LessonItem[] = [
       'en-IN': {
         title: '1930 Cybercrime & OTP / Loan Scam Defense',
         story:
-          'Never share bank OTPs, UPI PINs, or Aadhaar photos with unknown callers or fake loan apps. If money is lost in fraud, dial 1930 right away.',
+          'Never share bank OTPs, UPI PINs, or ID photos with unknown callers or fake loan apps. If money is lost in fraud, dial 1930 right away.',
         quiz: 'What should you do if a caller asks for your OTP or threatens over a fake loan?',
         options: ['Share the OTP', 'Refuse, do not pay & call 1930', 'Send ID photo'],
       },
       'hi-IN': {
         title: '1930 साइबर अपराध, OTP और लोन ठगी से बचाव',
         story:
-          'अनजान कॉल करने वालों या नकली लोन ऐप्स को बैंक OTP, UPI PIN या आधार फोटो न दें। ठगी होने पर तुरंत 1930 पर कॉल करें।',
+          'अनजान कॉल करने वालों या नकली लोन ऐप्स को बैंक OTP, UPI PIN या आईडी फोटो न दें। ठगी होने पर तुरंत 1930 पर कॉल करें।',
         quiz: 'कोई OTP मांगे या नकली लोन की धमकी दे तो क्या करना चाहिए?',
         options: ['OTP बता दें', 'मना करें, पैसे न दें और 1930 कॉल करें', 'ID फोटो भेज दें'],
       },
       'kn-IN': {
         title: '1930 ಸೈಬರ್ ಅಪರಾಧ, OTP ಮತ್ತು ಸಾಲ ವಂಚನೆ ರಕ್ಷಣೆ',
         story:
-          'ಅಪರಿಚಿತ ಕರೆಗಳು ಅಥವಾ ನಕಲಿ ಸಾಲ ಆ್ಯಪ್‌ಗಳಿಗೆ OTP, UPI PIN ಅಥವಾ ಆಧಾರ್ ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ವಂಚನೆ ನಡೆದರೆ ತಕ್ಷಣ 1930 ಗೆ ಕರೆ ಮಾಡಿ.',
+          'ಅಪರಿಚಿತ ಕರೆಗಳು ಅಥವಾ ನಕಲಿ ಸಾಲ ಆ್ಯಪ್‌ಗಳಿಗೆ OTP, UPI PIN ಅಥವಾ ID ಹಂಚಿಕೊಳ್ಳಬೇಡಿ. ವಂಚನೆ ನಡೆದರೆ ತಕ್ಷಣ 1930 ಗೆ ಕರೆ ಮಾಡಿ.',
         quiz: 'OTP ಕೇಳಿದರೆ ಅಥವಾ ನಕಲಿ ಸಾಲದ ಬೆದರಿಕೆ ಬಂದರೆ ಏನು ಮಾಡಬೇಕು?',
         options: ['OTP ನೀಡಿ', 'ನಿರಾಕರಿಸಿ ಮತ್ತು 1930 ಕರೆ ಮಾಡಿ', 'ಗುರುತಿನ ಚೀಟಿ ಕಳುಹಿಸಿ'],
       },
       'ta-IN': {
         title: '1930 சைபர் குற்றம், OTP & கடன் மோசடி பாதுகாப்பு',
         story:
-          'தெரியாத நபர்களிடமோ போலி கடன் செயலிகளிடமோ OTP, UPI PIN அல்லது ஆதார் விவரங்களை பகிர வேண்டாம். மோசடி நடந்தால் உடனே 1930 அழையுங்கள்.',
+          'தெரியாத நபர்களிடமோ போலி கடன் செயலிகளிடமோ OTP, UPI PIN அல்லது ID விவரங்களை பகிர வேண்டாம். மோசடி நடந்தால் உடனே 1930 அழையுங்கள்.',
         quiz: 'OTP கேட்டால் அல்லது போலி கடன் மிரட்டல் வந்தால் என்ன செய்ய வேண்டும்?',
         options: ['OTP சொல்லவும்', 'மறுத்து 1930 எண்ணை அழைக்கவும்', 'ஆவணம் அனுப்பவும்'],
       },
       'te-IN': {
         title: '1930 సైబర్ నేరం, OTP & లోన్ మోసాల నివారణ',
         story:
-          'తెలియని వ్యక్తులు లేదా నకిలీ లోన్ యాప్‌లకు OTP, UPI PIN లేదా ఆధార్ వివరాలు ఇవ్వవద్దు. మోసం జరిగితే వెంటనే 1930 కు కాల్ చేయండి.',
+          'తెలియని వ్యక్తులు లేదా నకిలీ లోన్ యాప్‌లకు OTP, UPI PIN లేదా ID వివరాలు ఇవ్వవద్దు. మోసం జరిగితే వెంటనే 1930 కు కాల్ చేయండి.',
         quiz: 'OTP అడిగితే లేదా నకిలీ లోన్ బెదిరింపు వస్తే ఏమి చేయాలి?',
         options: ['OTP ఇవ్వాలి', 'నిరాకరించి 1930 కు కాల్ చేయాలి', 'ఐడీ పంపాలి'],
       },
       'mr-IN': {
         title: '1930 सायबर गुन्हे, OTP आणि कर्ज फसवणुकीपासून बचाव',
         story:
-          'अनोळखी व्यक्ती किंवा बनावट कर्ज अ‍ॅप्सना OTP, UPI PIN किंवा आधार माहिती देऊ नका. फसवणूक झाल्यास तात्काळ 1930 वर कॉल करा.',
+          'अनोळखी व्यक्ती किंवा बनावट कर्ज अ‍ॅप्सना OTP, UPI PIN किंवा ID माहिती देऊ नका. फसवणूक झाल्यास तात्काळ 1930 वर कॉल करा.',
         quiz: 'कोणी OTP मागितल्यास किंवा खोट्या कर्जाची धमकी दिल्यास काय करावे?',
         options: ['OTP सांगावा', 'नकार द्या आणि 1930 कॉल करा', 'ओळखपत्र पाठवावे'],
       },
@@ -233,6 +234,18 @@ export default function GraminLearnScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <View style={styles.topBar}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => router.back()}>
+          <Text style={styles.backText}>← Back</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Gramin Suraksha</Text>
+        <View style={styles.badgePill}>
+          <Text style={styles.badgePillText}>
+            {completed.length}/{LESSONS.length}
+          </Text>
+        </View>
+      </View>
+
       <View style={styles.topSummary}>
         <Text style={styles.sub}>
           Language: {selectedLang.label} • Badges Earned: {completed.length}/{LESSONS.length}
@@ -295,51 +308,80 @@ export default function GraminLearnScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f7fb', paddingTop: 12 },
+  container: { flex: 1, backgroundColor: '#0B0920', paddingTop: 10 },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  backBtn: {
+    minHeight: 38,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: '#201744',
+    borderWidth: 1,
+    borderColor: '#4C2A85',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  backText: { color: '#F8F5FF', fontWeight: '800', fontSize: 13 },
+  headerTitle: { color: '#F8F5FF', fontSize: 18, fontWeight: '900' },
+  badgePill: {
+    backgroundColor: '#2D1B54',
+    borderWidth: 1,
+    borderColor: '#A855F7',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+  },
+  badgePillText: { color: '#E9D5FF', fontSize: 12, fontWeight: '900' },
   topSummary: { paddingHorizontal: 16, marginBottom: 8 },
-  sub: { color: '#0f294a', fontSize: 13, fontWeight: '800' },
+  sub: { color: '#D8B4FE', fontSize: 13, fontWeight: '800' },
   langBar: { maxHeight: 44, paddingHorizontal: 16, marginBottom: 12 },
   langChip: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#151030',
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     marginRight: 8,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#4C2A85',
     justifyContent: 'center',
   },
-  langActive: { backgroundColor: '#0f294a', borderColor: '#0f294a' },
-  langText: { color: '#334155', fontWeight: '700', fontSize: 13 },
-  langTextActive: { color: '#ffffff' },
+  langActive: { backgroundColor: '#7C3AED', borderColor: '#C084FC' },
+  langText: { color: '#E9D5FF', fontWeight: '700', fontSize: 13 },
+  langTextActive: { color: '#FFFFFF' },
   listContent: { paddingHorizontal: 16, paddingBottom: 32 },
   card: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#151030',
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#dce5f2',
+    borderColor: '#4C2A85',
     marginBottom: 14,
-    elevation: 1,
   },
-  cardHeader: { color: '#0f294a', fontSize: 17, fontWeight: '800', marginBottom: 8 },
-  story: { color: '#334155', fontSize: 14, lineHeight: 20, marginBottom: 12 },
+  cardHeader: { color: '#F8F5FF', fontSize: 17, fontWeight: '800', marginBottom: 8 },
+  story: { color: '#DDD6FE', fontSize: 14, lineHeight: 20, marginBottom: 12 },
   audioBtn: {
-    backgroundColor: '#1d4ed8',
+    backgroundColor: '#7C3AED',
+    borderWidth: 1,
+    borderColor: '#C084FC',
     padding: 12,
-    borderRadius: 10,
+    borderRadius: 12,
     alignItems: 'center',
     marginBottom: 14,
   },
-  audioText: { color: '#ffffff', fontWeight: '800' },
-  quizQ: { color: '#0f294a', fontWeight: '800', fontSize: 14, marginBottom: 8 },
+  audioText: { color: '#FFFFFF', fontWeight: '800' },
+  quizQ: { color: '#E9D5FF', fontWeight: '800', fontSize: 14, marginBottom: 8 },
   optBtn: {
-    backgroundColor: '#f8fafc',
-    padding: 11,
-    borderRadius: 10,
-    marginBottom: 6,
+    backgroundColor: '#201744',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
+    borderColor: '#4C2A85',
   },
-  optText: { color: '#0f294a', fontWeight: '600' },
+  optText: { color: '#F8F5FF', fontWeight: '600' },
 });

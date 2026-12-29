@@ -1,9 +1,10 @@
-import React, { Component, ErrorInfo, ReactNode, useEffect, useState } from 'react';
+import React, { Component, ErrorInfo, ReactNode, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
+  Image,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -17,6 +18,10 @@ const MULTIPLY = '\u00D7';  // ×
 const MINUS = '\u2212';     // −
 const PLUS_MINUS = '+/\u2212'; // +/−
 const SOS_TRIGGER_CODE = '9966';
+const SOS_TRIGGER_CODE_STORAGE_KEY = 'nr_sos_trigger_code_v1';
+const INTRO_DURATION_MS = 1800;
+
+const NARI_RAKSHA_INTRO_IMAGE = require('../../assets/images/nari-raksha-intro.png');
 
 const MEMORY_ROW = ['mc', 'm+', 'm-', 'mr'];
 
@@ -30,6 +35,10 @@ const KEY_ROWS = [
 
 const OPERATORS = new Set([DIVIDE, MULTIPLY, MINUS, '+']);
 const UTILITY_KEYS = new Set(['AC', BACKSPACE, PLUS_MINUS, '%']);
+
+type PendingNavigation =
+  | { pathname: '/dashboard'; params?: { sosTriggered?: string } }
+  | null;
 
 function evaluateMath(rawExpr: string): string {
   const cleaned = rawExpr
@@ -168,6 +177,12 @@ function CalculatorCamouflageInner() {
   const [memoryValue, setMemoryValue] = useState<number>(0);
   const [decoyBlankMode, setDecoyBlankMode] = useState(false);
   const [hideIconMode, setHideIconMode] = useState(false);
+  const [sosTriggerCode, setSosTriggerCode] = useState(SOS_TRIGGER_CODE);
+  const [showIntroSplash, setShowIntroSplash] = useState(false);
+  const [introSubtitle, setIntroSubtitle] = useState('Opening Nari Raksha...');
+
+  const introTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingNavRef = useRef<PendingNavigation>(null);
 
   useEffect(() => {
     AsyncStorage.getItem('nr_hide_icon_label')
@@ -175,7 +190,47 @@ function CalculatorCamouflageInner() {
         if (v === 'true') setHideIconMode(true);
       })
       .catch(() => {});
+
+    AsyncStorage.getItem(SOS_TRIGGER_CODE_STORAGE_KEY)
+      .then((code) => {
+        if (code && code.trim()) setSosTriggerCode(code.trim());
+      })
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (introTimerRef.current) {
+        clearTimeout(introTimerRef.current);
+      }
+    };
+  }, []);
+
+  const navigateAfterIntro = (target: NonNullable<PendingNavigation>) => {
+    if (introTimerRef.current) {
+      clearTimeout(introTimerRef.current);
+    }
+    pendingNavRef.current = null;
+    setShowIntroSplash(false);
+    if (target.params) {
+      router.replace({ pathname: target.pathname, params: target.params });
+    } else {
+      router.replace(target.pathname);
+    }
+  };
+
+  const triggerIntroThenNavigate = (
+    target: NonNullable<PendingNavigation>,
+    subtitle: string
+  ) => {
+    resetCalculator();
+    pendingNavRef.current = target;
+    setIntroSubtitle(subtitle);
+    setShowIntroSplash(true);
+    introTimerRef.current = setTimeout(() => {
+      navigateAfterIntro(target);
+    }, INTRO_DURATION_MS);
+  };
 
   const resetCalculator = () => {
     setExpression('');
@@ -201,6 +256,8 @@ function CalculatorCamouflageInner() {
 
   const handleKeyPress = async (key: string) => {
     try {
+      if (showIntroSplash) return;
+
       if (decoyBlankMode) {
         if (key === 'AC') {
           setDecoyBlankMode(false);
@@ -233,16 +290,19 @@ function CalculatorCamouflageInner() {
 
       if (key === '=') {
         const cleanExpr = expression.trim();
-        if (cleanExpr === SOS_TRIGGER_CODE) {
-          resetCalculator();
-          try {
-            await dispatchSosAlert({
-              mode: 'live_sos',
-              triggerType: 'sos_pin_9966',
-              note: 'Emergency SOS triggered via calculator PIN 9966',
-            });
-          } catch {}
-          router.replace('/dashboard');
+        let activeSosCode = sosTriggerCode;
+        try {
+          const savedCode = await AsyncStorage.getItem(SOS_TRIGGER_CODE_STORAGE_KEY);
+          if (savedCode && savedCode.trim()) {
+            activeSosCode = savedCode.trim();
+          }
+        } catch {}
+
+        if (cleanExpr === activeSosCode) {
+          triggerIntroThenNavigate(
+            { pathname: '/dashboard', params: { sosTriggered: '1' } },
+            'SOS Triggered • Starting Countdown'
+          );
           return;
         }
 
@@ -254,16 +314,20 @@ function CalculatorCamouflageInner() {
         }
 
         if (mode === 'unlock') {
-          resetCalculator();
-          router.replace('/dashboard');
+          triggerIntroThenNavigate(
+            { pathname: '/dashboard' },
+            'Safe. Strong. Empowered.'
+          );
           return;
         }
         if (mode === 'silent_sos') {
-          resetCalculator();
           try {
             void dispatchSosAlert({ triggerType: 'silent_pin' });
           } catch {}
-          router.replace('/dashboard');
+          triggerIntroThenNavigate(
+            { pathname: '/dashboard' },
+            'Silent SOS Dispatched'
+          );
           return;
         }
 
@@ -282,6 +346,33 @@ function CalculatorCamouflageInner() {
       console.error('Key press error:', err);
     }
   };
+
+  if (showIntroSplash) {
+    return (
+      <SafeAreaView style={styles.splashContainer} edges={['top', 'bottom']}>
+        <TouchableOpacity
+          activeOpacity={0.95}
+          style={styles.splashPressable}
+          onPress={() => {
+            if (pendingNavRef.current) {
+              navigateAfterIntro(pendingNavRef.current);
+            }
+          }}
+        >
+          <Image
+            source={NARI_RAKSHA_INTRO_IMAGE}
+            style={styles.splashImage}
+            resizeMode="cover"
+            accessibilityLabel="Nari Raksha entry screen"
+          />
+          <View style={styles.splashOverlay}>
+            <Text style={styles.splashTitle}>NARI RAKSHA</Text>
+            <Text style={styles.splashSubtitle}>{introSubtitle}</Text>
+          </View>
+        </TouchableOpacity>
+      </SafeAreaView>
+    );
+  }
 
   if (decoyBlankMode) {
     return (
@@ -407,6 +498,44 @@ export default function CalculatorCamouflageScreen() {
 }
 
 const styles = StyleSheet.create({
+  splashContainer: {
+    flex: 1,
+    backgroundColor: '#140b2e',
+  },
+  splashPressable: {
+    flex: 1,
+    position: 'relative',
+  },
+  splashImage: {
+    width: '100%',
+    height: '100%',
+  },
+  splashOverlay: {
+    position: 'absolute',
+    top: 44,
+    left: 20,
+    right: 20,
+    alignItems: 'center',
+  },
+  splashTitle: {
+    color: '#f8f5ff',
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: 3,
+    textShadowColor: 'rgba(15, 7, 40, 0.85)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 10,
+  },
+  splashSubtitle: {
+    marginTop: 8,
+    color: '#e6d8ff',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textShadowColor: 'rgba(15, 7, 40, 0.85)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
+  },
   container: {
     flex: 1,
     backgroundColor: '#fafafa',

@@ -17,7 +17,7 @@ import * as Location from 'expo-location';
 import * as Battery from 'expo-battery';
 import { Accelerometer } from 'expo-sensors';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import {
   ActiveSession,
   getActiveSession,
@@ -32,7 +32,6 @@ import {
   SETTINGS_STORAGE_KEY,
 } from './settings';
 import {
-  CivicBackgroundPattern,
   FeatureIconName,
   FeatureLogo,
 } from '../components/RakshaGraphics';
@@ -43,6 +42,7 @@ export const STATE_STORAGE_KEY = 'nr_selected_state_v1';
 export const DISTRICT_STORAGE_KEY = 'nr_selected_district_v1';
 
 export default function Dashboard() {
+  const params = useLocalSearchParams<{ sosTriggered?: string }>();
   const [session, setSession] = useState<ActiveSession | null>(null);
   const [alias, setAlias] = useState('Guardian-100');
 
@@ -57,13 +57,14 @@ export default function Dashboard() {
   const [settings, setSettings] = useState<PersistedSafetySettings>(DEFAULT_SAFETY_SETTINGS);
   const [sosActive, setSosActive] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [statusMsg, setStatusMsg] = useState('Ready • Hold SOS for 5s Countdown');
+  const [statusMsg, setStatusMsg] = useState('System Active • Ready for SOS');
   const [lowBatterySentOnce, setLowBatterySentOnce] = useState(false);
 
   const [cancelModal, setCancelModal] = useState(false);
   const [cancelPin, setCancelPin] = useState('');
 
   const liveIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const calciSosHandledRef = useRef(false);
 
   useFocusEffect(
     React.useCallback(() => {
@@ -218,6 +219,13 @@ export default function Dashboard() {
     }
   };
 
+  useEffect(() => {
+    if (params.sosTriggered === '1' && !calciSosHandledRef.current) {
+      calciSosHandledRef.current = true;
+      setCountdown(settings.countdownSeconds || 5);
+    }
+  }, [params.sosTriggered, settings.countdownSeconds]);
+
   const confirmCancelWithPin = async () => {
     const mode = await verifyDecoyInput(cancelPin);
     if (mode === 'unlock' || mode === 'silent_sos' || cancelPin === '1122') {
@@ -250,63 +258,73 @@ export default function Dashboard() {
 
   const tools: {
     title: string;
+    subtitle: string;
     icon: FeatureIconName;
     route: string;
   }[] = [
-    { title: t.safeHavens, icon: 'safeHavens', route: '/safe-havens' },
-    { title: t.sakhiAi, icon: 'sakhiAi', route: '/sakhi' },
-    { title: t.evidenceCapture, icon: 'evidence', route: '/camera' },
-    { title: t.graminSuraksha, icon: 'gramin', route: '/learn' },
-    { title: t.guardiansPins, icon: 'guardians', route: '/contacts' },
-    { title: t.safetyFeed, icon: 'feed', route: '/report' },
+    { title: t.safeHavens, subtitle: 'Police & transit', icon: 'safeHavens', route: '/safe-havens' },
+    { title: t.sakhiAi, subtitle: 'Safety guidance', icon: 'sakhiAi', route: '/sakhi' },
+    { title: t.guardiansPins, subtitle: 'Trusted circle', icon: 'guardians', route: '/contacts' },
+    { title: t.graminSuraksha, subtitle: 'Safety guides', icon: 'gramin', route: '/learn' },
+    { title: t.evidenceCapture, subtitle: 'Photo & audio', icon: 'evidence', route: '/camera' },
+    { title: t.safetyFeed, subtitle: 'Area reports', icon: 'feed', route: '/report' },
   ];
 
   const districtsForDraft = STATE_DISTRICTS[draftState] || STATE_DISTRICTS.Karnataka;
 
   return (
     <SafeAreaView style={styles.container}>
-      <CivicBackgroundPattern />
-
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-        {/* Top Header: Profile Pill + State/District Selector Pill */}
-        <View style={styles.topHeaderStrip}>
+        {/* Cosmic Header Card */}
+        <View style={styles.headerCard}>
           <TouchableOpacity
             accessibilityLabel="Open App Profile"
-            style={styles.userPill}
+            style={styles.profileRow}
             onPress={() => router.push('/profile' as never)}
           >
-            <FeatureLogo name="emblem" size={38} />
+            <View style={styles.emblemWrap}>
+              <FeatureLogo name="emblem" size={32} color="#e9d5ff" accent="#c084fc" />
+            </View>
             <View style={{ flex: 1 }}>
+              <Text style={styles.brandTitle} numberOfLines={1}>
+                Nari Raksha
+              </Text>
               <Text style={styles.greetingText} numberOfLines={1}>
                 {t.hiPrefix}, {alias}
-              </Text>
-              <Text style={styles.statusSub} numberOfLines={1}>
-                {statusMsg}
               </Text>
             </View>
           </TouchableOpacity>
 
           <TouchableOpacity
             accessibilityLabel="Select State and District"
-            style={styles.citySelectBtn}
+            style={styles.regionPill}
             onPress={openRegionPicker}
           >
-            <Text style={styles.districtBtnText} numberOfLines={1}>
+            <Text style={styles.districtText} numberOfLines={1}>
               {selectedDistrict} ▾
             </Text>
-            <Text style={styles.stateBtnSub} numberOfLines={1}>
+            <Text style={styles.stateText} numberOfLines={1}>
               {selectedState}
             </Text>
           </TouchableOpacity>
         </View>
 
-        {/* HOLD FOR SOS */}
+        {/* System Status Strip */}
+        <View style={styles.statusBanner}>
+          <View style={[styles.statusDot, sosActive && styles.statusDotActive]} />
+          <Text style={styles.statusBannerText} numberOfLines={1}>
+            {statusMsg}
+          </Text>
+        </View>
+
+        {/* Emergency SOS Card */}
         {countdown !== null ? (
           <View style={styles.countdownCard}>
+            <Text style={styles.sectionEyebrowLight}>EMERGENCY BUTTON</Text>
             <View style={styles.countdownRing}>
               <Text style={styles.countdownNum}>{countdown}s</Text>
             </View>
-            <Text style={styles.countdownTitle}>Sending SOS Alert</Text>
+            <Text style={styles.countdownTitle}>Dispatching SOS to Police & Guardians</Text>
             <TouchableOpacity
               accessibilityLabel="Cancel SOS Countdown"
               style={styles.cancelBigBtn}
@@ -317,7 +335,7 @@ export default function Dashboard() {
           </View>
         ) : (
           <TouchableOpacity
-            activeOpacity={0.88}
+            activeOpacity={0.9}
             accessibilityLabel="Hold for Emergency SOS"
             style={[styles.sosCard, sosActive && styles.sosCardActive]}
             onLongPress={() => setCountdown(5)}
@@ -328,9 +346,14 @@ export default function Dashboard() {
               )
             }
           >
-            <Text style={styles.sosTitle}>
-              {sosActive ? t.sosActive : t.holdForSos}
-            </Text>
+            <View style={styles.sosHalo}>
+              <View style={styles.sosCore}>
+                <Text style={styles.sosEyebrow}>EMERGENCY</Text>
+                <Text style={styles.sosTitle}>
+                  {sosActive ? t.sosActive : t.holdForSos}
+                </Text>
+              </View>
+            </View>
             <Text style={styles.sosHint}>
               {selectedDistrict}, {selectedState} · {t.sosCountdownHint}
             </Text>
@@ -343,61 +366,70 @@ export default function Dashboard() {
           </TouchableOpacity>
         )}
 
-        {/* Call 112 & Call 181 */}
-        <View style={styles.helplineRow}>
-          <TouchableOpacity
-            accessibilityLabel="Call 112 Emergency"
-            style={styles.call112}
-            onPress={() => void Linking.openURL('tel:112')}
-          >
-            <FeatureLogo name="phone" size={18} color="#ffffff" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.call112Code} numberOfLines={1}>
-                {t.call112}
-              </Text>
-              <Text style={styles.call112Sub} numberOfLines={1}>
-                {t.emergency}
-              </Text>
-            </View>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            accessibilityLabel="Call 181 Women Helpline"
-            style={styles.call181}
-            onPress={() => void Linking.openURL('tel:181')}
-          >
-            <FeatureLogo name="phone" size={18} color="#0d9488" />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.call181Code} numberOfLines={1}>
-                {t.call181}
-              </Text>
-              <Text style={styles.call181Sub} numberOfLines={1}>
-                {t.womenHelpline}
-              </Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        {/* 6-Tile Feature Grid */}
-        <View style={styles.tileGrid}>
-          {tools.map((tool) => (
+        {/* Immediate Hotlines */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionEyebrow}>IMMEDIATE HOTLINE</Text>
+          <View style={styles.helplineRow}>
             <TouchableOpacity
-              key={tool.route}
-              accessibilityLabel={tool.title}
-              style={styles.iconTile}
-              onPress={() => router.push(tool.route as never)}
+              accessibilityLabel="Call 112 Emergency"
+              style={styles.call112}
+              onPress={() => void Linking.openURL('tel:112')}
             >
-              <View style={styles.iconBadge}>
-                <FeatureLogo name={tool.icon} size={34} color="#0f294a" accent="#0d9488" />
+              <FeatureLogo name="phone" size={18} color="#ffffff" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.call112Code} numberOfLines={1}>
+                  {t.call112}
+                </Text>
+                <Text style={styles.call112Sub} numberOfLines={1}>
+                  {t.emergency}
+                </Text>
               </View>
-              <Text style={styles.tileLabel} numberOfLines={2}>
-                {tool.title}
-              </Text>
             </TouchableOpacity>
-          ))}
+
+            <TouchableOpacity
+              accessibilityLabel="Call 181 Women Helpline"
+              style={styles.call181}
+              onPress={() => void Linking.openURL('tel:181')}
+            >
+              <FeatureLogo name="phone" size={18} color="#fda4af" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.call181Code} numberOfLines={1}>
+                  {t.call181}
+                </Text>
+                <Text style={styles.call181Sub} numberOfLines={1}>
+                  {t.womenHelpline}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          </View>
         </View>
 
-        {/* Bottom Row */}
+        {/* Feature Tiles */}
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionEyebrow}>FEATURES</Text>
+          <View style={styles.tileGrid}>
+            {tools.map((tool) => (
+              <TouchableOpacity
+                key={tool.route}
+                accessibilityLabel={tool.title}
+                style={styles.iconTile}
+                onPress={() => router.push(tool.route as never)}
+              >
+                <View style={styles.iconBadge}>
+                  <FeatureLogo name={tool.icon} size={24} color="#e9d5ff" accent="#a855f7" />
+                </View>
+                <Text style={styles.tileLabel} numberOfLines={2}>
+                  {tool.title}
+                </Text>
+                <Text style={styles.tileSub} numberOfLines={1}>
+                  {tool.subtitle}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* Bottom Navigation Bar */}
         <View style={styles.bottomBar}>
           <TouchableOpacity
             style={styles.bottomItem}
@@ -438,7 +470,7 @@ export default function Dashboard() {
             onPress={() => router.replace('/')}
           >
             <View style={styles.calcRow}>
-              <FeatureLogo name="calculator" size={16} color="#0f294a" accent="#0d9488" />
+              <FeatureLogo name="calculator" size={16} color="#e9d5ff" accent="#c084fc" />
               <Text style={styles.bottomItemText}>{t.openCalculator}</Text>
             </View>
           </TouchableOpacity>
@@ -522,7 +554,7 @@ export default function Dashboard() {
             <TextInput
               style={styles.pinInput}
               placeholder="Unlock PIN"
-              placeholderTextColor="#64748b"
+              placeholderTextColor="#94a3b8"
               keyboardType="numeric"
               secureTextEntry
               value={cancelPin}
@@ -553,237 +585,321 @@ export default function Dashboard() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#f4f8fc' },
-  content: { padding: 16, paddingBottom: 30 },
-  topHeaderStrip: {
+  container: { flex: 1, backgroundColor: '#0b0920' },
+  content: { padding: 16, paddingBottom: 30, gap: 12 },
+  headerCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
-    marginBottom: 14,
+    backgroundColor: '#1a1238',
+    borderWidth: 1,
+    borderColor: '#4c2a85',
+    borderRadius: 20,
+    padding: 14,
   },
-  userPill: {
-    flex: 1,
+  profileRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  emblemWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: '#2d1b54',
+    borderWidth: 1,
+    borderColor: '#a855f7',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  brandTitle: { color: '#f8f5ff', fontSize: 16, fontWeight: '900' },
+  greetingText: { color: '#d8b4fe', fontSize: 12, fontWeight: '700', marginTop: 1 },
+  regionPill: {
+    maxWidth: 132,
+    backgroundColor: '#24194a',
+    borderWidth: 1,
+    borderColor: '#7c3aed',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  districtText: { color: '#f8f5ff', fontSize: 11, fontWeight: '900' },
+  stateText: { color: '#c084fc', fontSize: 10, fontWeight: '800', marginTop: 1 },
+  statusBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.16)',
+    gap: 8,
+    backgroundColor: '#161b3a',
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.25)',
-    borderRadius: 16,
-    padding: 10,
-    minHeight: 58,
-  },
-  greetingText: { color: '#ffffff', fontSize: 15, fontWeight: '900' },
-  statusSub: { color: '#99f6e4', fontSize: 11, fontWeight: '700', marginTop: 1 },
-  citySelectBtn: {
-    maxWidth: 145,
-    backgroundColor: '#ffffff',
+    borderColor: '#3b4d8a',
     borderRadius: 14,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    minHeight: 58,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#cbd5e1',
+    paddingVertical: 10,
   },
-  districtBtnText: { color: '#0f294a', fontSize: 12, fontWeight: '900' },
-  stateBtnSub: { color: '#0d9488', fontSize: 10, fontWeight: '800', marginTop: 1 },
+  statusDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: '#34d399',
+  },
+  statusDotActive: { backgroundColor: '#ef4444' },
+  statusBannerText: { flex: 1, color: '#e2e8f0', fontSize: 12, fontWeight: '800' },
   sosCard: {
-    backgroundColor: '#c81e1e',
-    borderRadius: 20,
-    paddingVertical: 24,
+    backgroundColor: '#181035',
+    borderRadius: 22,
+    paddingVertical: 20,
     paddingHorizontal: 18,
     alignItems: 'center',
-    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#7e22ce',
   },
-  sosCardActive: { backgroundColor: '#991b1b' },
-  sosTitle: { color: '#ffffff', fontSize: 24, fontWeight: '900', letterSpacing: 0.4, textAlign: 'center' },
-  sosHint: { color: '#fee2e2', fontSize: 12, fontWeight: '700', marginTop: 6, textAlign: 'center' },
-  stopLiveBtn: {
-    backgroundColor: '#0f294a',
-    minHeight: 48,
-    borderRadius: 12,
+  sosCardActive: { backgroundColor: '#2b0d1b', borderColor: '#ef4444' },
+  sosHalo: {
+    width: 176,
+    height: 176,
+    borderRadius: 88,
+    backgroundColor: 'rgba(220, 38, 38, 0.16)',
+    borderWidth: 2,
+    borderColor: 'rgba(248, 113, 113, 0.55)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 12,
   },
-  stopLiveText: { color: '#ffffff', fontWeight: '800', fontSize: 13 },
+  sosCore: {
+    width: 146,
+    height: 146,
+    borderRadius: 73,
+    backgroundColor: '#dc2626',
+    borderWidth: 3,
+    borderColor: '#fca5a5',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+  },
+  sosEyebrow: {
+    color: '#fecaca',
+    fontSize: 10,
+    fontWeight: '900',
+    letterSpacing: 1.2,
+    marginBottom: 2,
+  },
+  sosTitle: {
+    color: '#ffffff',
+    fontSize: 20,
+    fontWeight: '900',
+    letterSpacing: 0.4,
+    textAlign: 'center',
+  },
+  sosHint: {
+    color: '#e9d5ff',
+    fontSize: 12,
+    fontWeight: '700',
+    marginTop: 12,
+    textAlign: 'center',
+  },
+  stopLiveBtn: {
+    backgroundColor: '#311a5c',
+    borderWidth: 1,
+    borderColor: '#a855f7',
+    minHeight: 46,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stopLiveText: { color: '#f8f5ff', fontWeight: '800', fontSize: 13 },
   countdownCard: {
-    backgroundColor: '#7f1d1d',
-    borderRadius: 20,
+    backgroundColor: '#260c1a',
+    borderWidth: 1,
+    borderColor: '#ef4444',
+    borderRadius: 22,
     padding: 20,
     alignItems: 'center',
-    marginBottom: 12,
+  },
+  sectionEyebrowLight: {
+    color: '#fecaca',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.8,
+    marginBottom: 8,
   },
   countdownRing: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
     borderWidth: 4,
-    borderColor: '#fca5a5',
+    borderColor: '#f87171',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 8,
   },
-  countdownNum: { color: '#ffffff', fontSize: 22, fontWeight: '900' },
-  countdownTitle: { color: '#fecaca', fontSize: 14, fontWeight: '800', marginBottom: 12 },
+  countdownNum: { color: '#ffffff', fontSize: 24, fontWeight: '900' },
+  countdownTitle: { color: '#fecaca', fontSize: 13, fontWeight: '800', marginBottom: 12 },
   cancelBigBtn: {
     backgroundColor: '#ffffff',
-    minHeight: 48,
+    minHeight: 46,
     paddingHorizontal: 24,
     borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },
   cancelBigText: { color: '#7f1d1d', fontSize: 14, fontWeight: '900' },
-  helplineRow: { flexDirection: 'row', gap: 10, marginBottom: 14 },
+  sectionCard: {
+    backgroundColor: '#151030',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#3b246b',
+    padding: 14,
+    gap: 10,
+  },
+  sectionEyebrow: {
+    color: '#c4b5fd',
+    fontSize: 11,
+    fontWeight: '900',
+    letterSpacing: 0.7,
+  },
+  helplineRow: { flexDirection: 'row', gap: 10 },
   call112: {
     flex: 1,
-    backgroundColor: '#0f294a',
+    backgroundColor: '#28164f',
+    borderWidth: 1,
+    borderColor: '#7c3aed',
     borderRadius: 14,
     padding: 12,
-    minHeight: 60,
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   call112Code: { color: '#ffffff', fontSize: 14, fontWeight: '900' },
-  call112Sub: { color: '#cbd5e1', fontSize: 11, fontWeight: '600' },
+  call112Sub: { color: '#ddd6fe', fontSize: 11, fontWeight: '600' },
   call181: {
     flex: 1,
-    backgroundColor: '#ffffff',
+    backgroundColor: '#361327',
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    minHeight: 60,
+    borderColor: '#f43f5e',
+    minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
-  call181Code: { color: '#0f294a', fontSize: 14, fontWeight: '900' },
-  call181Sub: { color: '#475569', fontSize: 11, fontWeight: '600' },
+  call181Code: { color: '#ffe4e6', fontSize: 14, fontWeight: '900' },
+  call181Sub: { color: '#fecdd3', fontSize: 11, fontWeight: '600' },
   tileGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     rowGap: 10,
-    marginBottom: 16,
   },
   iconTile: {
-    width: '31.5%',
-    backgroundColor: '#ffffff',
+    width: '48.5%',
+    backgroundColor: '#1f1642',
     borderRadius: 16,
     paddingVertical: 14,
-    paddingHorizontal: 6,
+    paddingHorizontal: 10,
     borderWidth: 1,
-    borderColor: '#dce5f2',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 110,
+    borderColor: '#4c2a85',
+    alignItems: 'flex-start',
+    gap: 6,
   },
   iconBadge: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: '#f0fdfa',
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#2e1e5e',
+    borderWidth: 1,
+    borderColor: '#9333ea',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
   },
-  tileLabel: {
-    color: '#0f294a',
-    fontSize: 11,
-    fontWeight: '800',
-    textAlign: 'center',
-    lineHeight: 15,
-  },
+  tileLabel: { color: '#f8f5ff', fontSize: 13, fontWeight: '900' },
+  tileSub: { color: '#c4b5fd', fontSize: 11, fontWeight: '600' },
   bottomBar: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    backgroundColor: '#ffffff',
-    borderRadius: 14,
+    backgroundColor: '#151030',
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#dce5f2',
-    padding: 6,
-    gap: 6,
+    borderColor: '#3b246b',
+    padding: 8,
+    gap: 8,
   },
   bottomItem: {
     flexGrow: 1,
     minWidth: '47%',
-    minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#f8fafc',
+    minHeight: 46,
+    borderRadius: 12,
+    backgroundColor: '#201744',
+    borderWidth: 1,
+    borderColor: '#4c2a85',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 8,
   },
   fullBottomItem: { width: '100%' },
   calcRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  bottomItemText: { color: '#0f294a', fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  bottomLoginText: { color: '#0d9488', fontSize: 12, fontWeight: '900' },
-  bottomLogoutText: { color: '#c81e1e', fontSize: 12, fontWeight: '900' },
+  bottomItemText: { color: '#f8f5ff', fontSize: 12, fontWeight: '800', textAlign: 'center' },
+  bottomLoginText: { color: '#d8b4fe', fontSize: 12, fontWeight: '900' },
+  bottomLogoutText: { color: '#fda4af', fontSize: 12, fontWeight: '900' },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    backgroundColor: 'rgba(8, 6, 22, 0.78)',
     justifyContent: 'center',
     padding: 18,
   },
   modalBox: {
-    backgroundColor: '#ffffff',
-    borderRadius: 18,
+    backgroundColor: '#181136',
+    borderWidth: 1,
+    borderColor: '#6d28d9',
+    borderRadius: 20,
     padding: 18,
     maxHeight: '82%',
   },
-  modalTitle: { color: '#0f294a', fontSize: 16, fontWeight: '900', marginBottom: 10 },
+  modalTitle: { color: '#f8f5ff', fontSize: 16, fontWeight: '900', marginBottom: 10 },
   stepBackBtn: {
     minHeight: 44,
     justifyContent: 'center',
     alignSelf: 'flex-start',
     marginBottom: 6,
   },
-  stepBackText: { color: '#0d9488', fontWeight: '800', fontSize: 13 },
+  stepBackText: { color: '#d8b4fe', fontWeight: '800', fontSize: 13 },
   regionList: { maxHeight: 340, marginBottom: 12 },
   regionRowBtn: {
     minHeight: 48,
     justifyContent: 'center',
     paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: '#f8fafc',
+    borderRadius: 12,
+    backgroundColor: '#23194a',
     borderWidth: 1,
-    borderColor: '#e2e8f0',
+    borderColor: '#4c2a85',
     marginBottom: 8,
   },
-  regionRowActive: { backgroundColor: '#0f294a', borderColor: '#0f294a' },
-  regionRowText: { color: '#0f294a', fontSize: 13, fontWeight: '800' },
+  regionRowActive: { backgroundColor: '#7c3aed', borderColor: '#c084fc' },
+  regionRowText: { color: '#f8f5ff', fontSize: 13, fontWeight: '800' },
   regionRowTextActive: { color: '#ffffff' },
   pinInput: {
-    backgroundColor: '#f8fafc',
+    backgroundColor: '#23194a',
     borderWidth: 1,
-    borderColor: '#cbd5e1',
-    borderRadius: 10,
+    borderColor: '#7c3aed',
+    borderRadius: 12,
     minHeight: 48,
     paddingHorizontal: 12,
-    color: '#0f294a',
+    color: '#f8f5ff',
     marginBottom: 12,
   },
   modalBtnRow: { flexDirection: 'row', gap: 10 },
   modalSecondary: {
     minHeight: 48,
-    borderRadius: 10,
-    backgroundColor: '#e2e8f0',
+    borderRadius: 12,
+    backgroundColor: '#2e2259',
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 14,
   },
-  modalSecText: { color: '#334155', fontWeight: '800', fontSize: 13 },
+  modalSecText: { color: '#e9d5ff', fontWeight: '800', fontSize: 13 },
   modalPrimary: {
     flex: 1,
-    backgroundColor: '#0f294a',
+    backgroundColor: '#7c3aed',
     minHeight: 48,
-    borderRadius: 10,
+    borderRadius: 12,
     justifyContent: 'center',
     alignItems: 'center',
   },

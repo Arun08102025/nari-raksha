@@ -6,14 +6,14 @@ import { StatusBar } from 'expo-status-bar';
 export default function RootLayout() {
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: '#ffffff' },
-          headerTintColor: '#0f294a',
+          headerStyle: { backgroundColor: '#1A1238' },
+          headerTintColor: '#F8F5FF',
           headerTitleStyle: { fontWeight: '800', fontSize: 17 },
-          headerShadowVisible: true,
-          contentStyle: { backgroundColor: '#f4f8fc' },
+          headerShadowVisible: false,
+          contentStyle: { backgroundColor: '#0B0920' },
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -28,7 +28,7 @@ export default function RootLayout() {
                 onPress={() => router.push('/settings' as never)}
                 style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 10 }}
               >
-                <Text style={{ color: '#0f294a', fontWeight: '800', fontSize: 13 }}>
+                <Text style={{ color: '#E9D5FF', fontWeight: '800', fontSize: 13 }}>
                   Settings
                 </Text>
               </TouchableOpacity>

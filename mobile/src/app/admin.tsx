@@ -114,7 +114,7 @@ const ADMIN_SESSION_KEY = 'nr_admin_session';
 const shortId = (raw: string | number) => String(raw).replace(/^#/, '').slice(0, 8);
 
 const extractCoordsFromText = (text: string): { lat: number; lng: number } | null => {
-  const match = text.match(/\(?\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*\)?/);
+  const match = text.match(/\(\s*(-?\d{1,2}\.\d+)\s*,\s*(-?\d{1,3}\.\d+)\s*\)/);
   if (!match) return null;
   const lat = Number(match[1]);
   const lng = Number(match[2]);
@@ -195,7 +195,7 @@ const resolveReportMedia = (
     const trimmed = rawUri.trim();
     const isVideo =
       explicitType === 'video' ||
-      /\.(mp4|mov|webm|m4v|mkv)(\?|$)/i.test(trimmed) ||
+      /\.(mp4|webm|m4v|mkv)(\?|$)/i.test(trimmed) ||
       trimmed.startsWith('data:video/') ||
       notesLower.includes('video');
     return { uri: trimmed, kind: isVideo ? 'video' : 'image' };
@@ -256,17 +256,14 @@ export default function AdminScreen() {
         const d = (await sosRes.json()) as { alerts?: SosAlertItem[] };
         if (Array.isArray(d.alerts)) setSosAlerts(d.alerts);
       }
-
       if (repRes && repRes.ok) {
         const d = (await repRes.json()) as { reports?: ReportItem[] };
         if (Array.isArray(d.reports)) setReports(d.reports);
       }
-
       if (citRes && citRes.ok) {
         const d = (await citRes.json()) as { citizens?: CitizenItem[] };
         if (Array.isArray(d.citizens)) setCitizens(d.citizens);
       }
-
       if (bcastRes && bcastRes.ok) {
         const d = (await bcastRes.json()) as { broadcasts?: BroadcastItem[] };
         if (Array.isArray(d.broadcasts)) setBroadcasts(d.broadcasts);
@@ -314,7 +311,6 @@ export default function AdminScreen() {
           role: role.trim() || 'Police Control Room',
         }),
       });
-
       const data = (await res.json()) as {
         ok?: boolean;
         admin?: AdminSession;
@@ -487,7 +483,7 @@ export default function AdminScreen() {
               coords.isFallback ? ' (Est.)' : ''
             } · Station: ${item.nearestStation?.name || 'Assigned PS'}`
           : `District: ${item.district || 'Bengaluru Urban'} · GPS Unavailable`,
-        mediaTag: '📍 SOS Location Log',
+        mediaTag: '⌖ SOS Location Log',
         mediaUri: null,
         mediaKind: 'none',
         rawSos: item,
@@ -534,7 +530,7 @@ export default function AdminScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="NR-ADMIN-112"
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#94A3B8"
                 autoCapitalize="characters"
                 value={adminId}
                 onChangeText={setAdminId}
@@ -546,7 +542,7 @@ export default function AdminScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Police Control Room"
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#94A3B8"
                 value={role}
                 onChangeText={setRole}
               />
@@ -557,7 +553,7 @@ export default function AdminScreen() {
               <TextInput
                 style={styles.input}
                 placeholder="Enter control room passcode"
-                placeholderTextColor="#64748B"
+                placeholderTextColor="#94A3B8"
                 secureTextEntry
                 value={passcode}
                 onChangeText={setPasscode}
@@ -583,9 +579,9 @@ export default function AdminScreen() {
 
   const tabs: [AdminTab, string][] = [
     ['sos', `🚨 SOS (${sosAlerts.length})`],
-    ['reports', `⚠️ Hazards (${visibleReports.length})`],
-    ['evidence', `📎 Evidence (${evidenceItems.length})`],
-    ['hotspots', '📍 Hotspots'],
+    ['reports', `⚠ Hazards (${visibleReports.length})`],
+    ['evidence', `📷 Evidence (${evidenceItems.length})`],
+    ['hotspots', '⌖ Hotspots'],
     ['citizens', `👤 Citizens (${citizens.length})`],
     ['broadcast', '📢 Broadcasts'],
   ];
@@ -612,13 +608,13 @@ export default function AdminScreen() {
           style={styles.helplineBtn}
           onPress={() => void Linking.openURL('tel:112')}
         >
-          <Text style={styles.helplineBtnText}>🚨 Call 112 (ERSS)</Text>
+          <Text style={styles.helplineBtnText}>☎ Call 112 (ERSS)</Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.helplineSecondary}
           onPress={() => void Linking.openURL('tel:1091')}
         >
-          <Text style={styles.helplineSecondaryText}>📞 Women Helpline 1091</Text>
+          <Text style={styles.helplineSecondaryText}>☎ Women Helpline 1091</Text>
         </TouchableOpacity>
       </View>
 
@@ -642,7 +638,11 @@ export default function AdminScreen() {
       <ScrollView
         contentContainerStyle={styles.bodyContent}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={() => void loadControlRoomData()} />
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => void loadControlRoomData()}
+            tintColor="#C084FC"
+          />
         }
       >
         {activeTab === 'sos' ? (
@@ -696,7 +696,6 @@ export default function AdminScreen() {
                         }`
                       : 'Unavailable'}
                   </Text>
-
                   <View style={styles.actionRow}>
                     <TouchableOpacity
                       style={styles.smallBtn}
@@ -800,7 +799,7 @@ export default function AdminScreen() {
                       style={styles.smallBtnOutline}
                       onPress={() => openMapsForReport(rep)}
                     >
-                      <Text style={styles.smallBtnOutlineText}>📍 Location on Map</Text>
+                      <Text style={styles.smallBtnOutlineText}>⌖ Location on Map</Text>
                     </TouchableOpacity>
                     <TouchableOpacity
                       style={styles.dangerBtn}
@@ -832,7 +831,6 @@ export default function AdminScreen() {
                 </View>
                 <Text style={styles.itemMeta}>{ev.sourceType}</Text>
                 <Text style={styles.itemBody}>{ev.detail}</Text>
-
                 {ev.mediaKind === 'image' && ev.mediaUri ? (
                   <TouchableOpacity
                     onPress={() => handleOpenEvidenceMedia(ev)}
@@ -845,7 +843,6 @@ export default function AdminScreen() {
                     />
                   </TouchableOpacity>
                 ) : null}
-
                 {ev.mediaKind === 'video' ? (
                   <View style={styles.videoBox}>
                     <Text style={styles.videoBoxText}>
@@ -855,7 +852,6 @@ export default function AdminScreen() {
                     </Text>
                   </View>
                 ) : null}
-
                 <View style={styles.actionRow}>
                   {ev.mediaKind === 'image' || ev.mediaKind === 'video' ? (
                     <TouchableOpacity
@@ -863,7 +859,7 @@ export default function AdminScreen() {
                       onPress={() => handleOpenEvidenceMedia(ev)}
                     >
                       <Text style={styles.smallBtnText}>
-                        {ev.mediaKind === 'video' ? '▶ Open Video' : '🔍 View Full Image'}
+                        {ev.mediaKind === 'video' ? '▷ Open Video' : '🔍 View Full Image'}
                       </Text>
                     </TouchableOpacity>
                   ) : null}
@@ -937,26 +933,29 @@ export default function AdminScreen() {
             <TextInput
               style={styles.input}
               placeholder="Advisory title (e.g., Streetlight restored / Patrol active)"
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               value={broadcastTitle}
               onChangeText={setBroadcastTitle}
             />
             <TextInput
               style={styles.input}
               placeholder="District (e.g., Bengaluru Urban)"
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               value={broadcastDistrict}
               onChangeText={setBroadcastDistrict}
             />
             <TextInput
               style={[styles.input, styles.multiline]}
               placeholder="Advisory message for citizens..."
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               multiline
               value={broadcastMessage}
               onChangeText={setBroadcastMessage}
             />
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => void handlePublishBroadcast()}>
+            <TouchableOpacity
+              style={styles.primaryBtn}
+              onPress={() => void handlePublishBroadcast()}
+            >
               <Text style={styles.primaryBtnText}>Send Broadcast</Text>
             </TouchableOpacity>
 
@@ -978,7 +977,7 @@ export default function AdminScreen() {
           ) : (
             auditLogs.map((entry, i) => (
               <Text key={`${entry}-${i}`} style={styles.auditLine}>
-- {entry}
+                - {entry}
               </Text>
             ))
           )}
@@ -1015,49 +1014,60 @@ export default function AdminScreen() {
   );
 }
 
+const COSMIC_BG = '#0B0920';
+const COSMIC_CARD = '#151030';
+const COSMIC_SURFACE = '#201744';
+const COSMIC_BORDER = '#4C2A85';
+const ACCENT = '#7C3AED';
+const ACCENT_GLOW = '#C084FC';
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F8FC' },
+  container: { flex: 1, backgroundColor: COSMIC_BG },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#0F1F3D',
+    backgroundColor: '#1A1238',
+    borderBottomWidth: 1,
+    borderBottomColor: COSMIC_BORDER,
   },
   backBtn: { minHeight: 38, justifyContent: 'center', paddingHorizontal: 4 },
-  backText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  backText: { color: '#F8F5FF', fontWeight: '800', fontSize: 13 },
   headerCenter: { alignItems: 'center', flex: 1 },
-  title: { color: '#FFFFFF', fontSize: 16, fontWeight: '900' },
-  subtitle: { color: '#CBD5E1', fontSize: 11, fontWeight: '600' },
+  title: { color: '#F8F5FF', fontSize: 16, fontWeight: '900' },
+  subtitle: { color: '#D8B4FE', fontSize: 11, fontWeight: '600' },
   spacer: { width: 42 },
-  logoutText: { color: '#FCA5A5', fontWeight: '800', fontSize: 12 },
+  logoutText: { color: '#FDA4AF', fontWeight: '800', fontSize: 12 },
   loginContainer: { padding: 16 },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#DDE3EE',
+    borderColor: COSMIC_BORDER,
     padding: 16,
     gap: 12,
   },
-  cardTitle: { fontSize: 17, fontWeight: '900', color: '#0F1F3D' },
-  cardSub: { fontSize: 13, color: '#475569', lineHeight: 19 },
+  cardTitle: { fontSize: 17, fontWeight: '900', color: '#F8F5FF' },
+  cardSub: { fontSize: 13, color: '#C4B5FD', lineHeight: 19 },
   fieldGroup: { gap: 6 },
-  label: { fontSize: 12, fontWeight: '800', color: '#334155' },
+  label: { fontSize: 12, fontWeight: '800', color: '#D8B4FE' },
   input: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 10,
     minHeight: 46,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: '#0F1F3D',
+    color: '#F8F5FF',
   },
   multiline: { minHeight: 80, textAlignVertical: 'top', paddingTop: 10 },
   primaryBtn: {
-    backgroundColor: '#0E9384',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     borderRadius: 12,
     minHeight: 48,
     justifyContent: 'center',
@@ -1071,69 +1081,66 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingHorizontal: 14,
     paddingTop: 10,
+    backgroundColor: '#120C29',
   },
   helplineBtn: {
     flex: 1,
     backgroundColor: '#DC2626',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
     borderRadius: 10,
     minHeight: 40,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  helplineBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 12 },
+  helplineBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
   helplineSecondary: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 10,
     minHeight: 40,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  helplineSecondaryText: { color: '#0F1F3D', fontWeight: '800', fontSize: 12 },
+  helplineSecondaryText: { color: '#E9D5FF', fontWeight: '800', fontSize: 12 },
   tabGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
     paddingHorizontal: 14,
     paddingVertical: 10,
+    backgroundColor: '#120C29',
+    borderBottomWidth: 1,
+    borderBottomColor: '#3B246B',
   },
   tabPill: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 999,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  tabPillActive: {
-    backgroundColor: '#0F1F3D',
-    borderColor: '#0F1F3D',
-  },
-  tabPillText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#334155',
-  },
-  tabPillTextActive: {
-    color: '#FFFFFF',
-  },
-  bodyContent: { paddingHorizontal: 14, paddingBottom: 24, gap: 10 },
+  tabPillActive: { backgroundColor: ACCENT, borderColor: ACCENT_GLOW },
+  tabPillText: { fontSize: 12, fontWeight: '800', color: '#E9D5FF' },
+  tabPillTextActive: { color: '#FFFFFF' },
+  bodyContent: { paddingHorizontal: 14, paddingBottom: 24, gap: 10, paddingTop: 10 },
   emptyCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DDE3EE',
+    borderColor: COSMIC_BORDER,
     padding: 18,
     alignItems: 'center',
   },
-  emptyText: { color: '#64748B', fontSize: 13, fontWeight: '600' },
+  emptyText: { color: '#C4B5FD', fontSize: 13, fontWeight: '600' },
   itemCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DDE3EE',
+    borderColor: COSMIC_BORDER,
     padding: 14,
     gap: 8,
   },
@@ -1143,120 +1150,123 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  itemTitle: { fontSize: 14, fontWeight: '900', color: '#0F1F3D', flex: 1 },
+  itemTitle: { fontSize: 14, fontWeight: '900', color: '#F8F5FF', flex: 1 },
   statusBadge: {
     fontSize: 10,
     fontWeight: '900',
-    color: '#0E9384',
-    backgroundColor: '#F0FDFA',
+    color: '#E9D5FF',
+    backgroundColor: '#2D1B54',
+    borderWidth: 1,
+    borderColor: '#9333EA',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 999,
   },
   resolvedBadge: {
-    color: '#047857',
-    backgroundColor: '#ECFDF5',
+    color: '#6EE7B7',
+    backgroundColor: '#132F2B',
+    borderColor: '#34D399',
   },
   stationBox: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: '#1C1440',
     borderWidth: 1,
-    borderColor: '#BFDBFE',
+    borderColor: '#7C3AED',
     borderRadius: 10,
     padding: 9,
     gap: 2,
   },
-  stationTitle: { fontSize: 12, fontWeight: '900', color: '#1E3A8A' },
-  stationMeta: { fontSize: 11, fontWeight: '600', color: '#3B82F6' },
-  itemMeta: { fontSize: 12, color: '#64748B', fontWeight: '600' },
-  itemBody: { fontSize: 13, color: '#334155', lineHeight: 19 },
+  stationTitle: { fontSize: 12, fontWeight: '900', color: '#F8F5FF' },
+  stationMeta: { fontSize: 11, fontWeight: '600', color: '#D8B4FE' },
+  itemMeta: { fontSize: 12, color: '#C4B5FD', fontWeight: '600' },
+  itemBody: { fontSize: 13, color: '#E2E8F0', lineHeight: 19 },
   reportThumbnail: {
     width: '100%',
     height: 150,
     borderRadius: 10,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: COSMIC_SURFACE,
   },
   evidenceImage: {
     width: '100%',
     height: 190,
     borderRadius: 10,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: COSMIC_SURFACE,
   },
   videoBox: {
-    backgroundColor: '#F1F5F9',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 10,
     padding: 10,
   },
-  videoBoxText: { fontSize: 12, color: '#334155', fontWeight: '600' },
-  evidenceHint: { fontSize: 11, color: '#0E9384', fontWeight: '800' },
+  videoBoxText: { fontSize: 12, color: '#E9D5FF', fontWeight: '600' },
+  evidenceHint: { fontSize: 11, color: '#C084FC', fontWeight: '800', marginTop: 4 },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
   smallBtn: {
-    backgroundColor: '#0F1F3D',
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
   smallBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   smallBtnOutline: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  smallBtnOutlineText: { color: '#0F1F3D', fontSize: 12, fontWeight: '800' },
+  smallBtnOutlineText: { color: '#F8F5FF', fontSize: 12, fontWeight: '800' },
   dangerBtn: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: '#361327',
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: '#F43F5E',
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  dangerBtnText: { color: '#B91C1C', fontSize: 12, fontWeight: '800' },
+  dangerBtnText: { color: '#FECDD3', fontSize: 12, fontWeight: '800' },
   broadcastItem: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 10,
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: COSMIC_BORDER,
+    borderRadius: 10,
     padding: 10,
     gap: 4,
     marginTop: 6,
   },
   auditCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: '#DDE3EE',
+    borderColor: COSMIC_BORDER,
     padding: 14,
     gap: 6,
     marginTop: 6,
   },
-  auditTitle: { fontSize: 13, fontWeight: '900', color: '#0F1F3D' },
-  auditLine: { fontSize: 11, color: '#475569', fontWeight: '600' },
+  auditTitle: { fontSize: 13, fontWeight: '900', color: '#E9D5FF' },
+  auditLine: { fontSize: 11, color: '#C4B5FD', fontWeight: '600' },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.85)',
+    backgroundColor: 'rgba(8, 6, 22, 0.85)',
     justifyContent: 'center',
     padding: 16,
   },
   modalCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
+    borderWidth: 1,
+    borderColor: '#7C3AED',
     borderRadius: 16,
     padding: 14,
     gap: 12,
   },
-  modalCloseText: {
-    color: '#DC2626',
-    fontWeight: '800',
-    fontSize: 13,
-  },
+  modalCloseText: { color: '#FDA4AF', fontWeight: '800', fontSize: 13 },
   modalImage: {
     width: '100%',
     height: 340,
     borderRadius: 10,
-    backgroundColor: '#0F172A',
+    backgroundColor: COSMIC_BG,
   },
 });

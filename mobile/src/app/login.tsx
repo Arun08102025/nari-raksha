@@ -352,8 +352,8 @@ export default function CitizenAuthScreen() {
   const primaryLabel = !otpSent
     ? `Send OTP to ${loginMethod === 'phone' ? 'phone' : 'Gmail'}`
     : authMode === 'signin'
-    ? 'Verify & sign in'
-    : 'Verify & create account';
+      ? 'Verify & sign in'
+      : 'Verify & create account';
 
   const initials = (existingSession?.fullName || '')
     .split(' ')
@@ -383,7 +383,7 @@ export default function CitizenAuthScreen() {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          {/* ---------- Brand header ---------- */}
+          {/* Brand header */}
           <View style={styles.hero}>
             <View style={styles.heroTopRow}>
               <TouchableOpacity
@@ -397,7 +397,7 @@ export default function CitizenAuthScreen() {
               </TouchableOpacity>
 
               <View style={styles.locationPill}>
-                <Text style={styles.locationIcon}>📍</Text>
+                <Text style={styles.locationIcon}>⌖</Text>
                 <Text style={styles.locationText}>
                   {district}, {stateName}
                 </Text>
@@ -424,7 +424,7 @@ export default function CitizenAuthScreen() {
             </Text>
           </View>
 
-          {/* ---------- Body ---------- */}
+          {/* Body */}
           <View style={styles.body}>
             {existingSession ? (
               <View style={styles.sessionCard}>
@@ -465,7 +465,6 @@ export default function CitizenAuthScreen() {
                     <Text style={styles.continueBtnText}>Continue to app</Text>
                     <Text style={styles.continueArrow}>→</Text>
                   </TouchableOpacity>
-
                   <TouchableOpacity
                     style={styles.secondarySignUpBtn}
                     onPress={() => switchMode('signup')}
@@ -537,10 +536,20 @@ export default function CitizenAuthScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ selected: active }}
                     >
-                      <Text style={[styles.methodChipIcon, active && styles.methodChipTextActive]}>
-                        {m === 'phone' ? '📱' : '✉️'}
+                      <Text
+                        style={[
+                          styles.methodChipIcon,
+                          active && styles.methodChipTextActive,
+                        ]}
+                      >
+                        {m === 'phone' ? '📱' : '✉'}
                       </Text>
-                      <Text style={[styles.methodChipText, active && styles.methodChipTextActive]}>
+                      <Text
+                        style={[
+                          styles.methodChipText,
+                          active && styles.methodChipTextActive,
+                        ]}
+                      >
                         {m === 'phone' ? 'Mobile number' : 'Gmail'}
                       </Text>
                     </TouchableOpacity>
@@ -553,7 +562,7 @@ export default function CitizenAuthScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Full name</Text>
                   <View style={inputWrap('name')}>
-                    <Text style={styles.fieldPrefixIcon}>👤</Text>
+                    <Text style={styles.fieldPrefixIcon}>☃</Text>
                     <TextInput
                       style={styles.input}
                       placeholder="Enter your full name"
@@ -593,7 +602,7 @@ export default function CitizenAuthScreen() {
                 <View style={styles.fieldGroup}>
                   <Text style={styles.label}>Gmail address</Text>
                   <View style={inputWrap('gmail')}>
-                    <Text style={styles.fieldPrefixIcon}>✉️</Text>
+                    <Text style={styles.fieldPrefixIcon}>✉</Text>
                     <TextInput
                       style={styles.input}
                       placeholder="name@gmail.com"
@@ -630,7 +639,10 @@ export default function CitizenAuthScreen() {
 
                   <View style={styles.otpLabelRow}>
                     <Text style={styles.label}>Verification code</Text>
-                    <TouchableOpacity onPress={() => void handleSendOtp()} disabled={loading}>
+                    <TouchableOpacity
+                      onPress={() => void handleSendOtp()}
+                      disabled={loading}
+                    >
                       <Text style={styles.resendLink}>Resend code</Text>
                     </TouchableOpacity>
                   </View>
@@ -638,7 +650,7 @@ export default function CitizenAuthScreen() {
                     <TextInput
                       style={[styles.input, styles.otpInput]}
                       placeholder="••••••"
-                      placeholderTextColor="#CBD5E1"
+                      placeholderTextColor="#7C3AED"
                       keyboardType="number-pad"
                       maxLength={6}
                       value={otpInput}
@@ -711,23 +723,29 @@ export default function CitizenAuthScreen() {
   );
 }
 
-const NAVY = '#0F1F3D';
-const TEAL = '#0E9384';
-const BORDER = '#DDE3EE';
+const COSMIC_BG = '#0B0920';
+const COSMIC_HERO = '#1A1238';
+const COSMIC_CARD = '#151030';
+const COSMIC_SURFACE = '#201744';
+const COSMIC_BORDER = '#4C2A85';
+const ACCENT = '#7C3AED';
+const ACCENT_GLOW = '#C084FC';
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: NAVY },
-  flex: { flex: 1 },
-  scrollContent: { flexGrow: 1, backgroundColor: '#F4F6FB' },
+  container: { flex: 1, backgroundColor: COSMIC_HERO },
+  flex: { flex: 1, backgroundColor: COSMIC_BG },
+  scrollContent: { flexGrow: 1, backgroundColor: COSMIC_BG },
 
   // Hero
   hero: {
-    backgroundColor: NAVY,
+    backgroundColor: COSMIC_HERO,
     paddingHorizontal: 20,
     paddingTop: 10,
     paddingBottom: 56,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
+    borderBottomWidth: 1,
+    borderColor: COSMIC_BORDER,
   },
   heroTopRow: {
     flexDirection: 'row',
@@ -741,37 +759,36 @@ const styles = StyleSheet.create({
     minHeight: 38,
     paddingHorizontal: 10,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: COSMIC_SURFACE,
+    borderWidth: 1,
+    borderColor: COSMIC_BORDER,
   },
-  backIcon: { color: '#FFFFFF', fontWeight: '800', fontSize: 18, lineHeight: 20 },
-  backText: { color: '#FFFFFF', fontWeight: '700', fontSize: 13, marginLeft: 4 },
+  backIcon: { color: '#F8F5FF', fontWeight: '800', fontSize: 18, lineHeight: 20 },
+  backText: { color: '#F8F5FF', fontWeight: '700', fontSize: 13, marginLeft: 4 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
   logoMark: {
     width: 48,
     height: 48,
     borderRadius: 14,
-    backgroundColor: TEAL,
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: TEAL,
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 3,
   },
   logoMarkText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
   brandTextCol: { gap: 1 },
-  brandName: { color: '#FFFFFF', fontSize: 19, fontWeight: '800', letterSpacing: 0.2 },
-  brandTag: { color: '#94A3B8', fontSize: 12, fontWeight: '500' },
+  brandName: { color: '#F8F5FF', fontSize: 19, fontWeight: '800', letterSpacing: 0.2 },
+  brandTag: { color: '#D8B4FE', fontSize: 12, fontWeight: '500' },
   heroTitle: {
-    color: '#FFFFFF',
+    color: '#F8F5FF',
     fontSize: 28,
     fontWeight: '800',
     marginTop: 22,
     letterSpacing: -0.3,
   },
   heroSub: {
-    color: '#CBD5E1',
+    color: '#C4B5FD',
     fontSize: 14,
     lineHeight: 20,
     marginTop: 6,
@@ -784,63 +801,62 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.14)',
+    borderColor: COSMIC_BORDER,
   },
-  locationIcon: { fontSize: 12 },
-  locationText: { color: '#E2E8F0', fontSize: 11, fontWeight: '600' },
+  locationIcon: { fontSize: 12, color: ACCENT_GLOW },
+  locationText: { color: '#E9D5FF', fontSize: 11, fontWeight: '600' },
 
   // Body
   body: { paddingHorizontal: 16, marginTop: -34, paddingBottom: 28, gap: 14 },
 
   // Active session
   sessionCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: COSMIC_CARD,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#9333EA',
     padding: 14,
     gap: 12,
-    shadowColor: '#0F1F3D',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
   },
   sessionTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   avatar: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#2D1B54',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: ACCENT_GLOW,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  avatarText: { color: '#047857', fontWeight: '800', fontSize: 15 },
+  avatarText: { color: '#F8F5FF', fontWeight: '800', fontSize: 15 },
   sessionInfo: { flex: 1, gap: 1 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#10B981' },
-  statusText: { fontSize: 11, fontWeight: '700', color: '#047857' },
-  sessionName: { fontSize: 16, fontWeight: '800', color: NAVY },
-  sessionDetail: { fontSize: 12, fontWeight: '500', color: '#64748B' },
+  statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#34D399' },
+  statusText: { fontSize: 11, fontWeight: '700', color: '#6EE7B7' },
+  sessionName: { fontSize: 16, fontWeight: '800', color: '#F8F5FF' },
+  sessionDetail: { fontSize: 12, fontWeight: '500', color: '#C4B5FD' },
   signOutIconBtn: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#FEF2F2',
+    backgroundColor: '#361327',
+    borderWidth: 1,
+    borderColor: '#F43F5E',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  signOutIconText: { fontSize: 16, fontWeight: '800', color: '#B91C1C' },
+  signOutIconText: { fontSize: 16, fontWeight: '800', color: '#FECDD3' },
   sessionActionRow: { flexDirection: 'row', gap: 10 },
   continueBtn: {
     flex: 1.3,
     flexDirection: 'row',
     gap: 8,
-    backgroundColor: NAVY,
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     borderRadius: 10,
     minHeight: 44,
     justifyContent: 'center',
@@ -852,52 +868,49 @@ const styles = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     gap: 6,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1.5,
-    borderColor: TEAL,
+    borderColor: '#9333EA',
     borderRadius: 10,
     minHeight: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  secondarySignUpText: { color: TEAL, fontWeight: '700', fontSize: 13 },
+  secondarySignUpText: { color: '#E9D5FF', fontWeight: '700', fontSize: 13 },
   savedAccountsStrip: {
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F1F5F9',
+    borderTopColor: '#3B246B',
     gap: 6,
   },
-  savedAccountsLabel: { fontSize: 11, fontWeight: '700', color: '#64748B' },
+  savedAccountsLabel: { fontSize: 11, fontWeight: '700', color: '#C4B5FD' },
   savedChipsRow: { gap: 8 },
   savedAccountChip: {
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: COSMIC_BORDER,
   },
-  savedAccountChipText: { fontSize: 12, fontWeight: '700', color: NAVY },
+  savedAccountChipText: { fontSize: 12, fontWeight: '700', color: '#F8F5FF' },
 
   // Main card
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: COSMIC_BORDER,
     padding: 18,
     gap: 16,
-    shadowColor: '#0F1F3D',
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
   },
   modeRow: {
     flexDirection: 'row',
-    backgroundColor: '#EEF2F7',
+    backgroundColor: COSMIC_SURFACE,
     borderRadius: 12,
     padding: 4,
+    borderWidth: 1,
+    borderColor: '#3B246B',
   },
   modeTab: {
     flex: 1,
@@ -907,15 +920,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modeTabActive: {
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#0F1F3D',
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 2,
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
   },
-  modeTabText: { fontSize: 14, fontWeight: '600', color: '#64748B' },
-  modeTabTextActive: { color: NAVY, fontWeight: '800' },
+  modeTabText: { fontSize: 14, fontWeight: '600', color: '#C4B5FD' },
+  modeTabTextActive: { color: '#FFFFFF', fontWeight: '800' },
 
   methodRow: { flexDirection: 'row', gap: 10 },
   methodChip: {
@@ -925,34 +935,34 @@ const styles = StyleSheet.create({
     minHeight: 44,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
+    borderColor: COSMIC_BORDER,
+    backgroundColor: COSMIC_SURFACE,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  methodChipActive: { borderColor: TEAL, backgroundColor: '#F0FDFA' },
-  methodChipIcon: { fontSize: 15, color: '#64748B' },
-  methodChipText: { fontSize: 13, fontWeight: '600', color: '#475569' },
-  methodChipTextActive: { color: TEAL, fontWeight: '800' },
+  methodChipActive: { borderColor: ACCENT_GLOW, backgroundColor: '#2D1B54' },
+  methodChipIcon: { fontSize: 15, color: '#C4B5FD' },
+  methodChipText: { fontSize: 13, fontWeight: '600', color: '#C4B5FD' },
+  methodChipTextActive: { color: '#F8F5FF', fontWeight: '800' },
 
   fieldGroup: { gap: 8 },
-  label: { fontSize: 13, fontWeight: '700', color: '#334155' },
-  fieldPrefixIcon: { fontSize: 15, color: '#64748B' },
+  label: { fontSize: 13, fontWeight: '700', color: '#D8B4FE' },
+  fieldPrefixIcon: { fontSize: 15, color: '#C084FC' },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: COSMIC_BORDER,
     borderRadius: 12,
     minHeight: 50,
     paddingHorizontal: 14,
   },
-  inputWrapFocused: { borderColor: TEAL, backgroundColor: '#FFFFFF' },
-  input: { flex: 1, fontSize: 15, color: NAVY, paddingVertical: 12 },
-  countryCode: { fontSize: 15, fontWeight: '700', color: NAVY },
-  inputDivider: { width: 1, height: 22, backgroundColor: '#CBD5E1' },
+  inputWrapFocused: { borderColor: ACCENT_GLOW, backgroundColor: '#2A1B54' },
+  input: { flex: 1, fontSize: 15, color: '#F8F5FF', paddingVertical: 12 },
+  countryCode: { fontSize: 15, fontWeight: '700', color: '#E9D5FF' },
+  inputDivider: { width: 1, height: 22, backgroundColor: COSMIC_BORDER },
   otpInput: {
     fontSize: 20,
     fontWeight: '800',
@@ -964,35 +974,34 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#24184D',
+    borderWidth: 1,
+    borderColor: '#9333EA',
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
     marginBottom: 4,
   },
-  otpNoticeCheck: { fontSize: 14, fontWeight: '900', color: '#047857' },
-  otpNoticeText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#065F46' },
-  changeLink: { fontSize: 12, fontWeight: '800', color: TEAL },
+  otpNoticeCheck: { fontSize: 14, fontWeight: '900', color: '#C084FC' },
+  otpNoticeText: { flex: 1, fontSize: 12, fontWeight: '600', color: '#F8F5FF' },
+  changeLink: { fontSize: 12, fontWeight: '800', color: '#E9D5FF' },
   otpLabelRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  resendLink: { fontSize: 12, fontWeight: '800', color: TEAL },
+  resendLink: { fontSize: 12, fontWeight: '800', color: '#D8B4FE' },
 
   primaryBtn: {
     flexDirection: 'row',
     gap: 10,
-    backgroundColor: TEAL,
+    backgroundColor: ACCENT,
+    borderWidth: 1,
+    borderColor: ACCENT_GLOW,
     borderRadius: 12,
     minHeight: 52,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: TEAL,
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 3,
   },
   disabledBtn: { opacity: 0.65 },
   primaryBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
@@ -1005,7 +1014,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   trustIcon: { fontSize: 12 },
-  trustText: { fontSize: 12, color: '#64748B', fontWeight: '500' },
+  trustText: { fontSize: 12, color: '#C4B5FD', fontWeight: '500' },
 
   footerSwitchRow: {
     flexDirection: 'row',
@@ -1014,39 +1023,36 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#EEF2F7',
+    borderTopColor: '#3B246B',
   },
-  footerHint: { fontSize: 13, color: '#64748B', fontWeight: '500' },
-  footerSwitchLink: { fontSize: 13, color: TEAL, fontWeight: '800' },
+  footerHint: { fontSize: 13, color: '#C4B5FD', fontWeight: '500' },
+  footerSwitchLink: { fontSize: 13, color: '#E9D5FF', fontWeight: '800' },
 
   // Admin
   adminEntryBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: COSMIC_BORDER,
     borderRadius: 14,
     minHeight: 60,
     paddingHorizontal: 14,
-    shadowColor: '#0F1F3D',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   adminIcon: {
     width: 36,
     height: 36,
     borderRadius: 10,
-    backgroundColor: '#EEF2F7',
+    backgroundColor: COSMIC_SURFACE,
+    borderWidth: 1,
+    borderColor: '#9333EA',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  adminIconText: { fontSize: 17, color: NAVY },
+  adminIconText: { fontSize: 17, color: '#E9D5FF' },
   adminTextCol: { flex: 1, gap: 1 },
-  adminTitle: { color: NAVY, fontSize: 14, fontWeight: '800' },
-  adminSub: { color: '#64748B', fontSize: 12, fontWeight: '500' },
-  adminChevron: { color: '#94A3B8', fontSize: 20, fontWeight: '700' },
+  adminTitle: { color: '#F8F5FF', fontSize: 14, fontWeight: '800' },
+  adminSub: { color: '#C4B5FD', fontSize: 12, fontWeight: '500' },
+  adminChevron: { color: '#C084FC', fontSize: 20, fontWeight: '700' },
 });

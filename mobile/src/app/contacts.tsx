@@ -27,6 +27,7 @@ interface TrustedContact {
 }
 
 const CONTACTS_CACHE_KEY = 'nr_trusted_contacts_cache';
+const SOS_CONTACTS_KEY = 'nr_trusted_contacts_v1';
 const LAST_LOCATION_KEY = 'nr_last_known_location';
 
 export default function TrustedContactsScreen() {
@@ -40,38 +41,53 @@ export default function TrustedContactsScreen() {
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
 
-  const loadContacts = useCallback(async (activeAlias: string) => {
-    setLoading(true);
-    try {
-      const cached = await AsyncStorage.getItem(CONTACTS_CACHE_KEY);
-      if (cached) {
-        const parsed = JSON.parse(cached) as TrustedContact[];
-        if (Array.isArray(parsed)) setContacts(parsed);
-      }
-
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 10000);
-      const res = await fetch(
-        `${API_URL}/api/contacts?alias=${encodeURIComponent(activeAlias)}`,
-        { signal: controller.signal }
-      );
-      clearTimeout(timeout);
-
-      const data = (await res.json()) as {
-        ok?: boolean;
-        contacts?: TrustedContact[];
-      };
-
-      if (res.ok && data.ok && Array.isArray(data.contacts)) {
-        setContacts(data.contacts);
-        await AsyncStorage.setItem(CONTACTS_CACHE_KEY, JSON.stringify(data.contacts));
-      }
-    } catch {
-      // Keep cached contacts when offline
-    } finally {
-      setLoading(false);
-    }
+  const persistContacts = useCallback(async (list: TrustedContact[]) => {
+    await Promise.all([
+      AsyncStorage.setItem(CONTACTS_CACHE_KEY, JSON.stringify(list)),
+      AsyncStorage.setItem(SOS_CONTACTS_KEY, JSON.stringify(list)),
+    ]);
   }, []);
+
+  const loadContacts = useCallback(
+    async (activeAlias: string) => {
+      setLoading(true);
+      try {
+        const cached =
+          (await AsyncStorage.getItem(CONTACTS_CACHE_KEY)) ||
+          (await AsyncStorage.getItem(SOS_CONTACTS_KEY));
+        if (cached) {
+          const parsed = JSON.parse(cached) as TrustedContact[];
+          if (Array.isArray(parsed)) {
+            setContacts(parsed);
+            await persistContacts(parsed);
+          }
+        }
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(
+          `${API_URL}/api/contacts?alias=${encodeURIComponent(activeAlias)}`,
+          { signal: controller.signal }
+        );
+        clearTimeout(timeout);
+
+        const data = (await res.json()) as {
+          ok?: boolean;
+          contacts?: TrustedContact[];
+        };
+
+        if (res.ok && data.ok && Array.isArray(data.contacts)) {
+          setContacts(data.contacts);
+          await persistContacts(data.contacts);
+        }
+      } catch {
+        // Keep cached contacts when offline
+      } finally {
+        setLoading(false);
+      }
+    },
+    [persistContacts]
+  );
 
   useFocusEffect(
     useCallback(() => {
@@ -135,13 +151,12 @@ export default function TrustedContactsScreen() {
 
       const updated = [data.contact, ...contacts];
       setContacts(updated);
-      await AsyncStorage.setItem(CONTACTS_CACHE_KEY, JSON.stringify(updated));
+      await persistContacts(updated);
       setName('');
       setPhone('');
       setEmail('');
       Alert.alert('Guardian Saved', `${cleanName} added to your trusted circle.`);
     } catch {
-      // Offline local fallback
       const localContact: TrustedContact = {
         id: `LOCAL-${Date.now()}`,
         userAlias: alias,
@@ -152,7 +167,7 @@ export default function TrustedContactsScreen() {
       };
       const updated = [localContact, ...contacts];
       setContacts(updated);
-      await AsyncStorage.setItem(CONTACTS_CACHE_KEY, JSON.stringify(updated));
+      await persistContacts(updated);
       setName('');
       setPhone('');
       setEmail('');
@@ -174,7 +189,7 @@ export default function TrustedContactsScreen() {
           onPress: async () => {
             const updated = contacts.filter((c) => c.id !== contact.id);
             setContacts(updated);
-            await AsyncStorage.setItem(CONTACTS_CACHE_KEY, JSON.stringify(updated));
+            await persistContacts(updated);
 
             try {
               await fetch(`${API_URL}/api/contacts/${encodeURIComponent(contact.id)}`, {
@@ -228,7 +243,7 @@ export default function TrustedContactsScreen() {
     }
 
     const mapsLink = await resolveEmergencyLocationLink();
-    const message = `EMERGENCY SOS from ${alias} (Nari Raksha)! I need immediate help in ${district}. Live location: ${mapsLink}`;
+    const message = `EMERGENCY SOS from ${alias} (Nari Raksha)! Police have been informed (112). I need immediate help in ${district}. Live location: ${mapsLink}`;
     const recipients = contacts.map((c) => `+91${c.phone}`).join(',');
     const separator = Platform.OS === 'ios' ? '&' : '?';
     const smsUrl = `sms:${recipients}${separator}body=${encodeURIComponent(message)}`;
@@ -287,7 +302,7 @@ export default function TrustedContactsScreen() {
             <TextInput
               style={styles.input}
               placeholder="e.g., Amma, Sister, Roommate"
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               value={name}
               onChangeText={setName}
             />
@@ -298,7 +313,7 @@ export default function TrustedContactsScreen() {
             <TextInput
               style={styles.input}
               placeholder="10-digit mobile number"
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               keyboardType="phone-pad"
               maxLength={10}
               value={phone}
@@ -311,7 +326,7 @@ export default function TrustedContactsScreen() {
             <TextInput
               style={styles.input}
               placeholder="guardian@gmail.com"
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
@@ -337,7 +352,7 @@ export default function TrustedContactsScreen() {
           <Text style={styles.cardHeading}>Your Emergency Circle</Text>
 
           {loading ? (
-            <ActivityIndicator size="small" color="#0E9384" style={{ marginVertical: 14 }} />
+            <ActivityIndicator size="small" color="#C084FC" style={{ marginVertical: 14 }} />
           ) : contacts.length === 0 ? (
             <Text style={styles.emptyText}>
               No trusted guardians saved yet. Add up to 5 emergency contacts above.
@@ -376,22 +391,26 @@ export default function TrustedContactsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F6F8FC' },
+  container: { flex: 1, backgroundColor: '#0B0920' },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    backgroundColor: '#0F1F3D',
+    backgroundColor: '#1A1238',
+    borderBottomWidth: 1,
+    borderBottomColor: '#4C2A85',
   },
   backBtn: { minHeight: 40, justifyContent: 'center', paddingHorizontal: 4 },
-  backText: { color: '#FFFFFF', fontWeight: '800', fontSize: 13 },
+  backText: { color: '#F8F5FF', fontWeight: '800', fontSize: 13 },
   headerCenter: { alignItems: 'center' },
-  title: { color: '#FFFFFF', fontSize: 17, fontWeight: '900' },
-  subtitle: { color: '#CBD5E1', fontSize: 11, fontWeight: '600' },
+  title: { color: '#F8F5FF', fontSize: 17, fontWeight: '900' },
+  subtitle: { color: '#D8B4FE', fontSize: 11, fontWeight: '600' },
   call112Badge: {
     backgroundColor: '#DC2626',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -399,18 +418,20 @@ const styles = StyleSheet.create({
   call112Text: { color: '#FFFFFF', fontWeight: '900', fontSize: 12 },
   scrollContent: { padding: 16, gap: 14 },
   sosBanner: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: '#2B0D1B',
     borderWidth: 1,
-    borderColor: '#FECACA',
-    borderRadius: 14,
+    borderColor: '#F43F5E',
+    borderRadius: 16,
     padding: 14,
     gap: 8,
   },
-  sosBannerTitle: { fontSize: 14, fontWeight: '900', color: '#991B1B' },
-  sosBannerDesc: { fontSize: 12, color: '#7F1D1D', lineHeight: 17 },
+  sosBannerTitle: { fontSize: 14, fontWeight: '900', color: '#FFE4E6' },
+  sosBannerDesc: { fontSize: 12, color: '#FECDD3', lineHeight: 17 },
   sosBroadcastBtn: {
     backgroundColor: '#DC2626',
-    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    borderRadius: 12,
     minHeight: 44,
     justifyContent: 'center',
     alignItems: 'center',
@@ -418,28 +439,30 @@ const styles = StyleSheet.create({
   },
   sosBroadcastBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: '#151030',
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#DDE3EE',
+    borderColor: '#4C2A85',
     padding: 16,
     gap: 12,
   },
-  cardHeading: { fontSize: 16, fontWeight: '900', color: '#0F1F3D' },
+  cardHeading: { fontSize: 16, fontWeight: '900', color: '#F8F5FF' },
   fieldGroup: { gap: 6 },
-  label: { fontSize: 12, fontWeight: '800', color: '#334155' },
+  label: { fontSize: 12, fontWeight: '800', color: '#D8B4FE' },
   input: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#201744',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    borderRadius: 10,
+    borderColor: '#4C2A85',
+    borderRadius: 12,
     minHeight: 44,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: '#0F1F3D',
+    color: '#F8F5FF',
   },
   primaryBtn: {
-    backgroundColor: '#0E9384',
+    backgroundColor: '#7C3AED',
+    borderWidth: 1,
+    borderColor: '#C084FC',
     borderRadius: 12,
     minHeight: 46,
     justifyContent: 'center',
@@ -448,36 +471,36 @@ const styles = StyleSheet.create({
   },
   disabledBtn: { opacity: 0.65 },
   primaryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '900' },
-  emptyText: { fontSize: 13, color: '#64748B', fontStyle: 'italic' },
+  emptyText: { fontSize: 13, color: '#C4B5FD', fontStyle: 'italic' },
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: '#E2E8F0',
+    borderTopColor: '#3B246B',
     gap: 10,
   },
   contactInfo: { flex: 1, gap: 2 },
-  contactName: { fontSize: 14, fontWeight: '900', color: '#0F1F3D' },
-  contactMeta: { fontSize: 12, color: '#475569', fontWeight: '600' },
+  contactName: { fontSize: 14, fontWeight: '900', color: '#F8F5FF' },
+  contactMeta: { fontSize: 12, color: '#C4B5FD', fontWeight: '600' },
   contactActions: { flexDirection: 'row', gap: 8 },
   callChip: {
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#1E1542',
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: '#A855F7',
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  callChipText: { color: '#047857', fontWeight: '800', fontSize: 12 },
+  callChipText: { color: '#E9D5FF', fontWeight: '800', fontSize: 12 },
   deleteChip: {
-    backgroundColor: '#FEF2F2',
+    backgroundColor: '#361327',
     borderWidth: 1,
-    borderColor: '#FECACA',
+    borderColor: '#F43F5E',
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 7,
   },
-  deleteChipText: { color: '#B91C1C', fontWeight: '800', fontSize: 12 },
+  deleteChipText: { color: '#FECDD3', fontWeight: '800', fontSize: 12 },
 });

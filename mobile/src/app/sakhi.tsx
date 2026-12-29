@@ -423,7 +423,7 @@ export default function SakshiAiScreen() {
                 <Text style={styles.botAvatarBadgeText}>✦</Text>
               </View>
               <View style={[styles.bubble, styles.botBubble, styles.typingRow]}>
-                <ActivityIndicator size="small" color={TEAL} />
+                <ActivityIndicator size="small" color={ACCENT} />
                 <Text style={styles.typingText}>Sakshi AI is responding...</Text>
               </View>
             </View>
@@ -436,7 +436,7 @@ export default function SakshiAiScreen() {
             <TextInput
               style={styles.textInput}
               placeholder={INPUT_PLACEHOLDER[lang]}
-              placeholderTextColor="#64748B"
+              placeholderTextColor="#94A3B8"
               value={inputText}
               onChangeText={setInputText}
               onSubmitEditing={() => void sendMessage()}
@@ -461,21 +461,25 @@ export default function SakshiAiScreen() {
   );
 }
 
-const NAVY = '#0F1F3D';
-const TEAL = '#0E9384';
-const SURFACE = '#F4F6FB';
-const BORDER = '#DDE3EE';
+const COSMIC_BG = '#0B0920';
+const COSMIC_CARD = '#151030';
+const COSMIC_SURFACE = '#201744';
+const COSMIC_BORDER = '#4C2A85';
+const ACCENT = '#A855F7';
+const ACCENT_BRIGHT = '#7C3AED';
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: NAVY },
-  flex: { flex: 1, backgroundColor: SURFACE },
+  container: { flex: 1, backgroundColor: COSMIC_BG },
+  flex: { flex: 1, backgroundColor: COSMIC_BG },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: NAVY,
+    backgroundColor: '#1A1238',
+    borderBottomWidth: 1,
+    borderBottomColor: COSMIC_BORDER,
     gap: 8,
   },
   backBtn: {
@@ -484,42 +488,50 @@ const styles = StyleSheet.create({
     minHeight: 36,
     paddingHorizontal: 8,
     borderRadius: 10,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: COSMIC_SURFACE,
+    borderWidth: 1,
+    borderColor: COSMIC_BORDER,
   },
-  backIcon: { color: '#FFFFFF', fontWeight: '800', fontSize: 18, lineHeight: 20 },
-  backText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12, marginLeft: 2 },
+  backIcon: { color: '#F8F5FF', fontWeight: '800', fontSize: 18, lineHeight: 20 },
+  backText: { color: '#F8F5FF', fontWeight: '700', fontSize: 12, marginLeft: 2 },
   headerCenter: { flex: 1 },
   botTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   botHeaderAvatar: {
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: TEAL,
+    backgroundColor: '#2D1B54',
+    borderWidth: 1,
+    borderColor: ACCENT,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  botHeaderAvatarText: { color: '#FFFFFF', fontSize: 15, fontWeight: '900' },
+  botHeaderAvatarText: { color: '#E9D5FF', fontSize: 15, fontWeight: '900' },
   nameStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  title: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', letterSpacing: 0.2 },
+  title: { color: '#F8F5FF', fontSize: 15, fontWeight: '800', letterSpacing: 0.2 },
   onlinePill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
-    backgroundColor: 'rgba(94, 234, 212, 0.14)',
+    backgroundColor: 'rgba(168, 85, 247, 0.18)',
+    borderWidth: 1,
+    borderColor: 'rgba(192, 132, 252, 0.45)',
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 999,
   },
-  onlineDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#2DD4BF' },
-  onlineLabel: { color: '#99F6E4', fontSize: 10, fontWeight: '700' },
-  subtitle: { color: '#CBD5E1', fontSize: 11, fontWeight: '500', marginTop: 1 },
+  onlineDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#C084FC' },
+  onlineLabel: { color: '#E9D5FF', fontSize: 10, fontWeight: '700' },
+  subtitle: { color: '#C4B5FD', fontSize: 11, fontWeight: '500', marginTop: 1 },
   clearBtn: {
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 9,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: COSMIC_SURFACE,
+    borderWidth: 1,
+    borderColor: COSMIC_BORDER,
   },
-  clearText: { color: '#E2E8F0', fontWeight: '700', fontSize: 11 },
+  clearText: { color: '#E9D5FF', fontWeight: '700', fontSize: 11 },
 
   controlStrip: {
     flexDirection: 'row',
@@ -527,9 +539,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderBottomWidth: 1,
-    borderBottomColor: BORDER,
+    borderBottomColor: '#3B246B',
   },
   langGroup: { flexDirection: 'row', gap: 6 },
   langPill: {
@@ -537,39 +549,38 @@ const styles = StyleSheet.create({
     paddingVertical: 5,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#F8FAFC',
+    borderColor: COSMIC_BORDER,
+    backgroundColor: COSMIC_SURFACE,
   },
   langPillActive: {
-    backgroundColor: NAVY,
-    borderColor: NAVY,
+    backgroundColor: ACCENT_BRIGHT,
+    borderColor: '#C084FC',
   },
-  langText: { fontSize: 11, fontWeight: '700', color: '#334155' },
+  langText: { fontSize: 11, fontWeight: '700', color: '#D8B4FE' },
   langTextActive: { color: '#FFFFFF', fontWeight: '800' },
   emergencyGroup: { flexDirection: 'row', gap: 6 },
   sosMiniBtn: {
     backgroundColor: '#DC2626',
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
-    shadowColor: '#DC2626',
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
   },
   sosMiniText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   callMiniBtn: {
-    backgroundColor: NAVY,
+    backgroundColor: '#28164F',
+    borderWidth: 1,
+    borderColor: '#7C3AED',
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
   },
-  callMiniText: { color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
+  callMiniText: { color: '#F8F5FF', fontSize: 11, fontWeight: '800' },
 
   promptWrap: {
     paddingVertical: 8,
-    backgroundColor: SURFACE,
+    backgroundColor: COSMIC_BG,
   },
   promptRow: {
     paddingHorizontal: 12,
@@ -580,24 +591,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: COSMIC_BORDER,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 7,
     flexShrink: 0,
-    shadowColor: NAVY,
-    shadowOpacity: 0.03,
-    shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
   },
-  promptChipSpark: { fontSize: 11, color: TEAL, fontWeight: '800' },
+  promptChipSpark: { fontSize: 11, color: '#C084FC', fontWeight: '800' },
   promptChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: NAVY,
+    color: '#F8F5FF',
   },
 
   chatArea: { flex: 1 },
@@ -613,14 +619,14 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#E6F7F5',
+    backgroundColor: '#2D1B54',
     borderWidth: 1,
-    borderColor: '#99F6E4',
+    borderColor: ACCENT,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 2,
   },
-  botAvatarBadgeText: { color: TEAL, fontSize: 12, fontWeight: '900' },
+  botAvatarBadgeText: { color: '#E9D5FF', fontSize: 12, fontWeight: '900' },
   bubble: {
     maxWidth: '82%',
     borderRadius: 18,
@@ -629,18 +635,15 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   botBubble: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COSMIC_CARD,
     borderWidth: 1,
-    borderColor: BORDER,
+    borderColor: COSMIC_BORDER,
     borderBottomLeftRadius: 6,
-    shadowColor: NAVY,
-    shadowOpacity: 0.04,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 1,
   },
   userBubble: {
-    backgroundColor: NAVY,
+    backgroundColor: '#3A1D73',
+    borderWidth: 1,
+    borderColor: '#9333EA',
     borderBottomRightRadius: 6,
   },
   bubbleHeader: {
@@ -650,31 +653,31 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   senderLabel: { fontSize: 11, fontWeight: '800' },
-  botSender: { color: TEAL },
-  userSender: { color: '#5EEAD4' },
+  botSender: { color: '#C084FC' },
+  userSender: { color: '#E9D5FF' },
   timeText: { fontSize: 10, fontWeight: '600' },
   botTimeText: { color: '#94A3B8' },
-  userTimeText: { color: '#94A3B8' },
+  userTimeText: { color: '#C4B5FD' },
   msgText: { fontSize: 14, lineHeight: 20 },
-  botMsgText: { color: '#1E293B' },
+  botMsgText: { color: '#F8F5FF' },
   userMsgText: { color: '#FFFFFF' },
   typingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12 },
-  typingText: { fontSize: 12, color: '#64748B', fontWeight: '600' },
+  typingText: { fontSize: 12, color: '#C4B5FD', fontWeight: '600' },
 
   inputBar: {
     paddingHorizontal: 12,
     paddingVertical: 10,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#1A1238',
     borderTopWidth: 1,
-    borderTopColor: BORDER,
+    borderTopColor: COSMIC_BORDER,
   },
   composerBox: {
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: 8,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: COSMIC_SURFACE,
     borderWidth: 1.5,
-    borderColor: '#CBD5E1',
+    borderColor: COSMIC_BORDER,
     borderRadius: 20,
     paddingLeft: 14,
     paddingRight: 6,
@@ -685,19 +688,22 @@ const styles = StyleSheet.create({
     maxHeight: 110,
     minHeight: 36,
     fontSize: 14,
-    color: NAVY,
+    color: '#F8F5FF',
     paddingVertical: 6,
   },
   sendBtn: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: TEAL,
+    backgroundColor: ACCENT_BRIGHT,
+    borderWidth: 1,
+    borderColor: '#C084FC',
     justifyContent: 'center',
     alignItems: 'center',
   },
   sendBtnDisabled: {
-    backgroundColor: '#CBD5E1',
+    backgroundColor: '#2E2259',
+    borderColor: '#4C2A85',
   },
   sendBtnIcon: {
     color: '#FFFFFF',
